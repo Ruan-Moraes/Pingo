@@ -1,0 +1,11 @@
+appId: com.hydrotempo.app
+---
+- tapOn: { id: "tab-workouts" }
+- scrollUntilVisible:
+    element: { text: ".*60 min.*" }
+    direction: DOWN
+- tapOn: { text: ".*60 min.*" }
+- tapOn: { id: "detail-start-btn" }
+- extendedWaitUntil:
+    visible: { id: "workout-player-screen" }
+    timeout: 20000

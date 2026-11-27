@@ -1,41 +1,107 @@
 {
   "expo": {
-    "name": "_scaffold",
-    "slug": "_scaffold",
+    "name": "HydroTempo",
+    "slug": "hydrotempo",
     "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "scaffold",
+    "orientation": "default",
+    "icon": "./assets/images/hydrotempo-icon.png",
+    "scheme": "hydrotempo",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.hydrotempo.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio"
+        ],
+        "ITSAppUsesNonExemptEncryption": false,
+        "CADisableMinimumFrameDurationOnPhone": true
+      }
     },
     "android": {
+      "package": "com.hydrotempo.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/hydrotempo-adaptive-foreground.png",
+        "backgroundImage": "./assets/images/hydrotempo-adaptive-background.png",
+        "monochromeImage": "./assets/images/hydrotempo-adaptive-monochrome.png"
       },
+      "permissions": [
+        "VIBRATE",
+        "RECEIVE_BOOT_COMPLETED",
+        "USE_EXACT_ALARM"
+      ],
       "predictiveBackGestureEnabled": false
     },
-    "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
-    },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "root": "./app"
+        }
+      ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#F6F7F9",
+          "image": "./assets/images/hydrotempo-splash-light.png",
+          "imageWidth": 144,
+          "dark": {
+            "backgroundColor": "#0B0F14",
+            "image": "./assets/images/hydrotempo-splash-dark.png"
+          }
         }
-      ]
+      ],
+      "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#0E7C9A"
+        }
+      ],
+      "expo-localization",
+      "expo-sharing",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "groupIdentifier": "group.com.hydrotempo.app",
+          "widgets": [
+            {
+              "name": "HydroWidget",
+              "displayName": "HydroTempo",
+              "description": "Água de hoje e o próximo lembrete.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryCircular"
+                ],
+                "initialLayout": "./src/features/home-screen-widget/HydroWidget.ios.tsx"
+              },
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "horizontal",
+                "initialLayout": "./src/features/home-screen-widget/HydroWidget.android.tsx"
+              }
+            }
+          ]
+        }
+      ],
+      "./plugins/withHighRefreshRate",
+      "expo-asset"
     ],
     "experiments": {
-      "typedRoutes": true,
+      "typedRoutes": false,
       "reactCompiler": true
     }
   }

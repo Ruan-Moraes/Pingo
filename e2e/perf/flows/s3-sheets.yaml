@@ -1,0 +1,9 @@
+appId: com.hydrotempo.app
+---
+- tapOn: { id: "tab-today" }
+- repeat:
+    times: 20
+    commands:
+      - tapOn: { id: "quick-water-custom-btn" }
+      - assertVisible: { id: "custom-water-sheet" }
+      - pressKey: back

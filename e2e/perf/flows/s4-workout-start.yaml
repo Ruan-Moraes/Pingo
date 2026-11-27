@@ -1,0 +1,8 @@
+appId: com.hydrotempo.app
+---
+- tapOn: { id: "tab-today" }
+- scrollUntilVisible:
+    element: { id: "today-start-featured-workout" }
+    direction: DOWN
+- tapOn: { id: "today-start-featured-workout" }
+- assertVisible: { id: "workout-player-screen" }

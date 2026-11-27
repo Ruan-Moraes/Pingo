@@ -1,0 +1,5 @@
+allowBuilds:
+  '@parcel/watcher': false
+minimumReleaseAgeExclude:
+  - i18next@27.2.9
+  - lucide-react-native@1.80.0

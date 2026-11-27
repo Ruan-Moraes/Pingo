@@ -1,0 +1,9 @@
+appId: com.hydrotempo.app
+---
+- tapOn: { id: "tab-today" }
+- repeat:
+    times: 10
+    commands:
+      - tapOn:
+          id: "quick-water-btn-0"
+          waitToSettleTimeoutMs: 200

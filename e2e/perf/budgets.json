@@ -1,0 +1,21 @@
+{
+  "bundleMaxMb": 5.16,
+  "packageMaxSharePct": 3,
+  "packageShareAllowList": {
+    "react-native": 30,
+    "expo-router": 18,
+    "react-native-reanimated": 12,
+    "zod": 11,
+    "react-native-gesture-handler": 7,
+    "react-native-svg": 4
+  },
+  "lazyOnly": [
+    {
+      "pkg": "zod (backup)",
+      "onlyVia": {
+        "module": "@/features/backup-restore-data",
+        "allowedImporters": []
+      }
+    }
+  ]
+}

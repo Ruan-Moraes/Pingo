@@ -1,0 +1,21 @@
+appId: com.hydrotempo.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-screen"
+    timeout: 180000
+- tapOn: { id: "onboarding-next-1" }
+# The name step opens the keyboard; on iOS the first tap only dismissed it.
+- hideKeyboard
+- tapOn: { id: "onboarding-next-2" }
+- tapOn: { id: "onboarding-continue-sex" }
+- tapOn: { id: "onboarding-continue-age" }
+- tapOn: { id: "onboarding-continue-weight" }
+- tapOn: { id: "onboarding-continue-activity" }
+- tapOn: { id: "onboarding-continue-day" }
+- tapOn: { id: "onboarding-continue-workouts" }
+- tapOn: { id: "onboarding-next-3" }
+- tapOn: { id: "onboarding-finish-btn" }
+- assertVisible: { id: "today-overview-screen" }

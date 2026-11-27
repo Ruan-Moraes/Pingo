@@ -1,0 +1,4 @@
+appId: com.hydrotempo.app
+---
+- tapOn: { id: "tab-history" }
+- assertVisible: { id: "history-screen" }

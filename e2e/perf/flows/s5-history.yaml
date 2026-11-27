@@ -1,0 +1,8 @@
+appId: com.hydrotempo.app
+---
+- tapOn: { id: "tab-history" }
+- repeat:
+    times: 5
+    commands:
+      - scroll
+      - swipe: { direction: DOWN, duration: 300 }

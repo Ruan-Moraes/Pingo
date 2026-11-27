@@ -1,0 +1,84 @@
+appId: com.hydrotempo.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-screen"
+    timeout: 180000
+- tapOn:
+    id: "onboarding-next-1"
+- tapOn:
+    id: "onboarding-next-2"
+- tapOn:
+    id: "onboarding-continue-sex"
+- tapOn:
+    id: "onboarding-continue-age"
+- tapOn:
+    id: "onboarding-continue-weight"
+- tapOn:
+    id: "onboarding-continue-activity"
+- tapOn:
+    id: "onboarding-continue-day"
+- tapOn:
+    id: "onboarding-continue-workouts"
+- tapOn:
+    id: "onboarding-next-3"
+- tapOn:
+    id: "onboarding-finish-btn"
+- assertVisible:
+    id: "today-overview-screen"
+- takeScreenshot: "sim_01_today_overview"
+- tapOn:
+    id: "quick-water-btn-1"
+    waitToSettleTimeoutMs: 500
+# The Island lasts 5 s; on slow emulators the hierarchy dump can outlast it, so it is optional.
+- assertVisible:
+    id: "island-undo"
+    optional: true
+- assertVisible:
+    id: "today-log-0"
+- takeScreenshot: "sim_02_today_water_logged"
+- tapOn:
+    id: "tab-workouts"
+- assertVisible:
+    id: "workouts-screen"
+- takeScreenshot: "sim_03_workouts_list"
+- tapOn:
+    id: "tab-history"
+- assertVisible:
+    id: "history-screen"
+- takeScreenshot: "sim_05_unified_calendar"
+- tapOn:
+    id: "tab-settings"
+- assertVisible:
+    id: "settings-hub-screen"
+- takeScreenshot: "sim_06_settings_hub"
+- tapOn:
+    id: "tab-today"
+- scrollUntilVisible:
+    element:
+      id: "today-start-featured-workout"
+    direction: DOWN
+# The player animates continuously, so Maestro's default "wait for the screen to settle" (~10 s) let the
+# 10 s prep/rest run out between steps and the water-button check landed in a work set. A short settle on
+# every tap that ends on the player keeps the flow PREP → WORK → REST as intended.
+- tapOn:
+    id: "today-start-featured-workout"
+    waitToSettleTimeoutMs: 500
+- assertVisible:
+    id: "workout-player-screen"
+- takeScreenshot: "sim_07_player_prep"
+- tapOn:
+    id: "player-next-btn"
+    waitToSettleTimeoutMs: 500
+- takeScreenshot: "sim_08_player_work"
+- tapOn:
+    id: "player-next-btn"
+    waitToSettleTimeoutMs: 500
+- assertVisible:
+    id: "intra-workout-water-btn"
+- takeScreenshot: "sim_09_player_rest_with_water"
+- tapOn:
+    id: "intra-workout-water-btn"
+- takeScreenshot: "sim_10_player_intra_water_logged"

@@ -1,0 +1,3 @@
+appId: com.hydrotempo.app
+---
+- tapOn: { id: "summary-done-btn" }
