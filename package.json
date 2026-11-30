@@ -1,7 +1,14 @@
 {
   "name": "hydrotempo",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": ["expo-speech"]
+      }
+    }
+  },
   "jest": {
     "preset": "jest-expo",
     "moduleNameMapper": {
@@ -27,6 +34,7 @@
     "expo-keep-awake": "~58.0.4",
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
+    "expo-navigation-bar": "~58.0.4",
     "expo-notifications": "~58.1.10",
     "expo-router": "~58.0.33",
     "expo-sharing": "~58.0.24",
@@ -57,6 +65,7 @@
     "@react-native/jest-preset": "^0.88.1",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
+    "@types/node": "26.6.7",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",

@@ -19,6 +19,16 @@ describe('Design system v2 tokens', () => {
     }
   });
 
+  it('keeps the focus color readable as text and under its on-color, in both themes', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const { c } = buildSemanticTokens(scheme, { paletteId: 'hydro_cobalt' });
+      for (const bg of [c.canvas, c.surface, c.sunken]) {
+        expect(getContrastRatio(c.focus, bg)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(getContrastRatio(c.focus, c.onFocus)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('adjusts a too-light custom accent and flags it', () => {
     const { c } = buildSemanticTokens('light', { paletteId: 'hydro_cobalt', customPrimaryHex: '#FFF59D' });
     expect(c.accentAdjusted).toBe(true);

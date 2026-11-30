@@ -1,4 +1,4 @@
-# Medições de performance (HydroTempo)
+# Medições de performance (Pingo)
 
 Scripts e fluxos usados na auditoria de performance ([docs/auditoria-performance](../../docs/auditoria-performance/)). Servem para medir **antes e depois** de uma mudança, no mesmo aparelho e na mesma sessão. Não são testes de aprovação/reprovação, exceto `pnpm perf:budget`.
 

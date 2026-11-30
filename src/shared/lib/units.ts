@@ -133,6 +133,12 @@ export function formatVolume(
  * Uses `Math.ceil(ms / 1000)` during active countdowns so `0.2s` remaining still displays `00:01`
  * and transitions to `00:00` / next step cleanly at `<= 0`.
  */
+/** In ml mode, amounts from 1 000 ml show in liters ("1,52 L"), as everywhere in the app. */
+export function formatVolumeSmart(ml: number, unit: VolumeUnit, locale: string): string {
+  if (unit === 'ml' && Math.abs(ml) >= 1000) return formatVolume(ml, 'L', locale);
+  return formatVolume(ml, unit, locale);
+}
+
 export function formatDurationClock(durationMs: number, useCeil = false): string {
   const safeMs = Math.max(0, durationMs);
   const totalSeconds = useCeil ? Math.ceil(safeMs / 1000) : Math.floor(safeMs / 1000);

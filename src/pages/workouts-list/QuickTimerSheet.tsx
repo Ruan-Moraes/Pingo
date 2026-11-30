@@ -1,10 +1,9 @@
-import { Minus, Play, Plus, RotateCcw } from '@/shared/ui/icons';
+import { Play, RotateCcw } from '@/shared/ui/icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useTheme } from '@/shared/theme/ThemeContext';
-import { radius } from '@/shared/theme/scale';
-import { Button, Sheet, Txt } from '@/shared/ui/kit';
+import { Button, Sheet, Stepper, Txt } from '@/shared/ui/kit';
 import { QUICK_DEFAULTS, quickMmss, quickTotal, type QuickConfig } from './quickTimers';
 import { segmentsOf, usePhaseColors } from './timeline';
 
@@ -43,8 +42,6 @@ export function QuickTimerSheet({
     fields.push({ key: 'work', label: q.mode === 'AMRAP' ? t('ui.quick.duration') : t('ui.workouts.phase.work'), step: q.mode === 'AMRAP' ? 60 : 5, phase: 'work' });
   if (q.mode === 'INTERVAL' || q.mode === 'TABATA') fields.push({ key: 'rest', label: t('ui.workouts.phase.rest'), step: 5, phase: 'rest' });
   if (q.mode !== 'AMRAP' && q.mode !== 'STOPWATCH') fields.push({ key: 'sets', label: t('ui.quick.sets'), step: 1, phase: null });
-  const cols = fields.length === 4 ? 2 : fields.length;
-  const set = (k: Field['key'], d: number) => setQ({ ...q, [k]: Math.max(k === 'sets' ? 1 : 0, q[k] + d) });
   const blocks = [
     {
       blockMode: q.sets > 1 ? ('INTERVAL' as const) : ('CONTINUOUS' as const),
@@ -124,53 +121,29 @@ export function QuickTimerSheet({
         )}
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <View style={{ gap: 10 }}>
         {fields.map((fd) => (
-          <View
-            key={fd.key}
-            style={{
-              width: cols === 2 ? '48.8%' : cols === 3 ? '31.8%' : cols === 1 ? '100%' : '48.8%',
-              backgroundColor: c.sunken,
-              borderRadius: radius.l,
-              paddingTop: 12,
-              paddingHorizontal: 12,
-              paddingBottom: 10,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View key={fd.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               {fd.phase ? (
                 <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: colors[fd.phase] }} />
               ) : (
                 <RotateCcw size={12} color={c.text3} strokeWidth={2} />
               )}
-              <Txt variant="footnote" tone="secondary">
+              <Txt variant="body" style={{ flexShrink: 1 }}>
                 {fd.label}
               </Txt>
             </View>
-            <Txt num style={{ fontSize: 24, fontWeight: '700', letterSpacing: -0.5, marginTop: 4, marginBottom: 8 }}>
-              {fd.key === 'sets' ? `${q.sets}×` : quickMmss(q[fd.key])}
-            </Txt>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              {([-1, 1] as const).map((s) => (
-                <Pressable
-                  key={s}
-                  onPress={() => set(fd.key, s * fd.step)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${s > 0 ? t('ui.quick.increase') : t('ui.quick.decrease')} ${fd.label.toLowerCase()}`}
-                  style={({ pressed }) => ({
-                    flex: 1,
-                    height: 34,
-                    borderRadius: radius.m,
-                    backgroundColor: c.canvas,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: pressed ? 0.7 : 1,
-                  })}
-                >
-                  {s > 0 ? <Plus size={17} color={c.accent} strokeWidth={2} /> : <Minus size={17} color={c.accent} strokeWidth={2} />}
-                </Pressable>
-              ))}
-            </View>
+            <Stepper
+              value={q[fd.key]}
+              step={fd.step}
+              min={fd.key === 'sets' ? 1 : 0}
+              max={fd.key === 'sets' ? 99 : 5940}
+              format={fd.key === 'sets' ? (v) => `${v}×` : quickMmss}
+              label={fd.label}
+              entry={fd.key === 'sets' ? { kind: 'integer' } : { kind: 'duration' }}
+              onChange={(v) => setQ({ ...q, [fd.key]: v })}
+            />
           </View>
         ))}
       </View>

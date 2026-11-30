@@ -4,7 +4,7 @@ import type { TranslationSchema } from './pt-BR';
 export const esES: TranslationSchema = {
   ui: uiEsES,
   common: {
-    appName: 'HydroTempo',
+    appName: 'Pingo',
     tagline: 'Entrenos por Intervalos e Hidratación Inteligente',
     save: 'Guardar',
     cancel: 'Cancelar',
@@ -27,9 +27,11 @@ export const esES: TranslationSchema = {
     searchPlaceholder: 'Buscar...',
     all: 'Todos',
     favorites: 'Favoritos',
+    typeValue: 'Toca para escribir el valor',
   },
   tabs: {
     today: 'Hoy',
+    focus: 'Foco',
     workouts: 'Entrenos',
     hydration: 'Agua',
     history: 'Historial',
@@ -37,7 +39,7 @@ export const esES: TranslationSchema = {
   },
   onboarding: {
     stepOf: 'Paso {{current}} de {{total}}',
-    step1Title: 'Bienvenido a HydroTempo',
+    step1Title: 'Bienvenido a Pingo',
     step1Subtitle: 'Tu ritmo de entrenamiento e hidratación diaria unidos, 100% offline y sin anuncios.',
     languageLabel: 'Idioma de la aplicación',
     themeLabel: 'Apariencia',
@@ -268,6 +270,13 @@ export const esES: TranslationSchema = {
       notificationBodyAlt2: 'Pausa rápida para el agua: faltan {{remaining}}.',
       actionDrink: '+{{volume}}',
       actionSnooze: 'Posponer 30m',
+      bedtimeTitle: 'Hora de bajar el ritmo 🌙',
+      bedtimeBody: 'Para dormir bien, evita beber agua a partir de ahora. Te acuestas a las {{time}}.',
+      loggedTitle: '{{amount}} de agua registrados',
+      loggedBody: '{{consumed}} de {{goal}} ({{pct}}%) · faltan {{left}}',
+      loggedBodyGoalMet: 'Meta de hoy cumplida: {{consumed}} de {{goal}}',
+      logFailedTitle: 'No se pudo registrar el agua',
+      logFailedBody: 'No se guardó nada. Toca el botón otra vez o abre Pingo para registrarla.',
     },
   },
   notifications: {
@@ -275,6 +284,8 @@ export const esES: TranslationSchema = {
       hydration: 'Recordatorios de agua',
       workoutAlerts: 'Alertas de entrenamiento',
       workoutOngoing: 'Entrenamiento en curso',
+      hydrationFeedback: 'Confirmaciones de registro',
+      focusAlerts: 'Alertas de foco',
     },
     workout: {
       paused: 'En pausa',
@@ -291,6 +302,13 @@ export const esES: TranslationSchema = {
     noMoreToday: 'No hay más recordatorios hoy',
     streak_one: '🔥 {{count}} día seguido',
     streak_other: '🔥 {{count}} días seguidos',
+    remaining: 'Faltan {{volume}}',
+    ofGoal: 'de {{goal}}',
+    pausedShort: 'En pausa',
+    offShort: 'Desactivados',
+    noMoreTodayShort: 'Listo por hoy',
+    streakShort_one: '🔥 {{count}} día',
+    streakShort_other: '🔥 {{count}} días',
   },
   history: {
     title: 'Historial y Metas',

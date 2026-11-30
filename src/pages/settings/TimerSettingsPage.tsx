@@ -158,6 +158,7 @@ export function TimerSettingsPage() {
                 max={120}
                 format={f.mmss}
                 label={t('ui.workouts.phase.prep')}
+                entry={{ kind: 'duration' }}
                 onChange={(v) => void saveSettings({ defaultPrepMs: v * 1000 })}
               />
             }
@@ -173,6 +174,7 @@ export function TimerSettingsPage() {
                 max={300}
                 format={f.mmss}
                 label={t('ui.workouts.phase.rest')}
+                entry={{ kind: 'duration' }}
                 onChange={(v) => void saveSettings({ defaultRestMs: v * 1000 })}
               />
             }

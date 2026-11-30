@@ -29,6 +29,10 @@ export interface WorkoutStatusContent {
   /** Time left in the step, for the frozen label shown while paused. */
   stepRemainingLabel: string;
   colorHex: string;
+  /** Which module owns the surface (the Focus module reuses it); taps route there. Default: workout. */
+  kind?: 'workout' | 'focus';
+  /** SF Symbol overriding the phase's default (iOS). */
+  symbol?: string;
 }
 
 export function phaseColorHex(snap: Pick<TimerSnapshot, 'state' | 'currentStep'>): string {

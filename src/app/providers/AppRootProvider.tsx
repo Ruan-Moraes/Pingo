@@ -1,11 +1,17 @@
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import React, { useEffect, useMemo } from 'react';
-import { ActivityIndicator, AppState, View } from 'react-native';
+import { ActivityIndicator, AppState, Appearance, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { buildNavigationTheme, fadeScreenOptions, stackScreenOptions } from '@/app/navigation/transitions';
+import { FocusRuntime } from './FocusRuntime';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { redrawHydroWidgets } from '@/features/home-screen-widget';
 import '@/shared/i18n';
 import { AppThemeProvider, useTheme } from '@/shared/theme/ThemeContext';
 import { IslandHost, IslandProvider, SheetHost, SheetPortalProvider } from '@/shared/ui/kit';
@@ -16,6 +22,16 @@ function NavigationContent() {
   const segments = useSegments();
   const isReady = useHydroTempoStore((s) => s.isReady);
   const onboardingCompleted = useHydroTempoStore((s) => s.settings.onboardingCompleted);
+  const reduceMotion = useReducedMotion();
+  const navigationTheme = useMemo(() => buildNavigationTheme(tokens, scheme), [tokens, scheme]);
+  const stackOptions = useMemo(() => stackScreenOptions(tokens.c.canvas, reduceMotion), [tokens.c.canvas, reduceMotion]);
+  const fadeOptions = useMemo(() => fadeScreenOptions(reduceMotion), [reduceMotion]);
+
+  // The native window shows through while screens animate (and behind the iOS modal): keep it on the theme's
+  // canvas instead of the default white.
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(tokens.c.canvas);
+  }, [tokens.c.canvas]);
 
   useEffect(() => {
     if (!isReady) return;
@@ -34,6 +50,8 @@ function NavigationContent() {
     if (pendingNotificationOpen === 'workout') {
       // The player is already on screen while a plan runs; otherwise show the workouts tab.
       if (!activePlan) router.navigate('/(tabs)/workouts');
+    } else if (pendingNotificationOpen === 'focus') {
+      router.navigate('/(tabs)/focus');
     } else {
       router.navigate('/');
     }
@@ -57,20 +75,22 @@ function NavigationContent() {
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: tokens.c.canvas },
-        }}
-      >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="workouts/player" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="workouts/summary/[sessionId]" options={{ gestureEnabled: false }} />
-      </Stack>
-      {/* Sheets under the Island, so a toast fired from a sheet stays visible. */}
-      <SheetHost />
-      <IslandHost />
+      {/* Android, 3-button navigation: no translucent contrast band (enforceContrast: false in app.json), so the
+          tab bar shows through the transparent bar; the buttons follow the app theme instead. */}
+      <NavigationBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <ThemeProvider value={navigationTheme}>
+        <Stack screenOptions={stackOptions}>
+          {/* Reached with router.replace (from onboarding and the workout summary): cross-fade in. */}
+          <Stack.Screen name="(tabs)" options={fadeOptions} />
+          <Stack.Screen name="onboarding" options={{ ...fadeOptions, gestureEnabled: false }} />
+          <Stack.Screen name="workouts/player" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="workouts/summary/[sessionId]" options={{ ...fadeOptions, gestureEnabled: false }} />
+        </Stack>
+        <FocusRuntime />
+        {/* Sheets under the Island, so a toast fired from a sheet stays visible. */}
+        <SheetHost />
+        <IslandHost />
+      </ThemeProvider>
     </>
   );
 }
@@ -115,6 +135,13 @@ export function AppRootProvider() {
     });
     return () => sub.remove();
   }, [refreshAll, reconcileNotificationsNow]);
+
+  // The Android widgets take the device's light or dark palette when they are drawn: redraw them when the
+  // system theme changes while the app is alive (they also redraw on every data update).
+  useEffect(() => {
+    const sub = Appearance.addChangeListener(() => redrawHydroWidgets());
+    return () => sub.remove();
+  }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

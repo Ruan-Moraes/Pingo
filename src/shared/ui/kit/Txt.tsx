@@ -17,7 +17,7 @@ export type TxtVariant =
   | 'caption'
   | 'micro';
 
-export type TxtTone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'water' | 'workout' | 'danger' | 'warning' | 'onAccent';
+export type TxtTone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'water' | 'workout' | 'focus' | 'danger' | 'warning' | 'onAccent';
 
 const VARIANTS: Record<TxtVariant, TextStyle> = {
   largeTitle: { fontSize: font.title1, fontWeight: '700', letterSpacing: em(font.title1, -0.02) },
@@ -59,6 +59,7 @@ export function Txt({
     accent: c.accent,
     water: c.water,
     workout: c.workout,
+    focus: c.focus,
     danger: c.danger,
     warning: c.warning,
     onAccent: c.onAccent,

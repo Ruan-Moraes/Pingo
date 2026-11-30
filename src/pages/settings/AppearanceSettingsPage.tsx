@@ -1,7 +1,7 @@
 import { Check, Droplet, Info, Plus } from '@/shared/ui/icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { AppSettings } from '@/entities/app-settings';
@@ -9,16 +9,20 @@ import { font, radius } from '@/shared/theme/scale';
 import { useTheme } from '@/shared/theme/ThemeContext';
 import {
   buildSemanticTokens,
+  DEFAULT_TIMER_PHASE_COLORS,
   getAccessibleOnColor,
   getContrastRatio,
   isValidHexColor,
   PALETTE_PRESETS,
+  phaseInk,
+  withAlpha,
   type SemanticTokens,
   type ThemeMode,
 } from '@/shared/theme/tokens';
 import { Button, Card, Group, GroupBlock, Header, Ring, Screen, Section, Toggle, Txt, useIsland } from '@/shared/ui/kit';
 
 const SWATCHES = ['#D97706', '#DC2626', '#059669', '#0284C7', '#7C3AED', '#0D9488', '#334155'];
+const SWATCH = 32;
 type PhaseKey = 'timerPrepHex' | 'timerWorkHex' | 'timerRestHex' | 'timerTransitionHex' | 'timerDoneHex';
 const PHASES: {
   key: PhaseKey;
@@ -31,6 +35,12 @@ const PHASES: {
   { key: 'timerTransitionHex', tk: 'transition', label: 'TRANSITION' },
   { key: 'timerDoneHex', tk: 'done', label: 'DONE' },
 ];
+
+/** The color the user picked for a phase, or the default one (uppercase hex). */
+function chosenPhaseHex(settings: AppSettings, p: (typeof PHASES)[number]): string {
+  const v = settings[p.key];
+  return (v && isValidHexColor(v) ? v : DEFAULT_TIMER_PHASE_COLORS[p.tk]).toUpperCase();
+}
 
 export function AppearanceSettingsPage() {
   const { t } = useTranslation();
@@ -274,7 +284,7 @@ export function AppearanceSettingsPage() {
                     color: c.text,
                     paddingHorizontal: 12,
                     fontSize: font.callout,
-                    fontFamily: 'Menlo',
+                    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
                   }}
                 />
                 <Button label={t('ui.settings.apply')} size="sm" kind="tonal" onPress={applyHex} />
@@ -301,42 +311,32 @@ export function AppearanceSettingsPage() {
       <Section title={t('ui.settings.phaseColors')} note={t('ui.settings.phaseColorsNote')}>
         <Group>
           {PHASES.map((p) => {
-            const col = tokens.timer[p.tk].bg;
+            // Selection compares the color the user chose (or the default), not the displayed one: the timer
+            // shifts each color until its text is readable, so the displayed color often differs from the swatch.
+            const chosen = chosenPhaseHex(settings, p);
+            const phase = tokens.timer[p.tk];
+            const name = t(`ui.settings.phaseNames.${p.tk}`);
             return (
-              <GroupBlock key={p.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View
-                  style={{
-                    backgroundColor: col,
-                    paddingVertical: 6,
-                    paddingHorizontal: 8,
-                    borderRadius: 6,
-                    minWidth: 96,
-                    maxWidth: 128,
-                    flexShrink: 1,
-                    alignItems: 'center',
-                  }}
-                >
-                  <Txt
-                    variant="micro"
-                    style={{
-                      color: tokens.timer[p.tk].fg,
-                      fontWeight: '800',
-                      letterSpacing: 0.7,
-                    }}
-                  >
-                    {t(`ui.settings.phaseNames.${p.tk}`).toUpperCase()}
+              <GroupBlock key={p.key} style={{ gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Txt variant="calloutStrong" style={{ flex: 1 }}>
+                    {name}
                   </Txt>
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={{ backgroundColor: phase.bg, borderRadius: radius.pill, paddingVertical: 5, paddingHorizontal: 12 }}
+                  >
+                    <Txt variant="footnoteStrong" num style={{ color: phase.fg }}>
+                      0:20
+                    </Txt>
+                  </View>
                 </View>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    gap: 6,
-                    flex: 1,
-                    justifyContent: 'flex-end',
-                  }}
-                >
+                <View accessibilityRole="radiogroup" accessibilityLabel={name} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   {SWATCHES.map((h) => {
-                    const on = col.toLowerCase() === h.toLowerCase();
+                    const on = chosen === h.toUpperCase();
+                    // Shown exactly as the timer will draw it (contrast-adjusted), so what you pick is what you get.
+                    const ink = phaseInk(h);
                     return (
                       <Pressable
                         key={h}
@@ -345,21 +345,27 @@ export function AppearanceSettingsPage() {
                             [p.key]: h,
                           } as Partial<AppSettings>)
                         }
+                        hitSlop={6}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: on }}
-                        accessibilityLabel={`${t(`ui.settings.phaseNames.${p.tk}`)}: ${h}`}
+                        accessibilityLabel={`${name}: ${h}`}
                         style={{
-                          width: 24,
-                          height: 24,
-                          borderRadius: 6,
-                          backgroundColor: h,
-                          borderWidth: on ? 2 : 0,
-                          borderColor: c.surface,
-                          outlineWidth: on ? 1.5 : 0,
+                          width: SWATCH,
+                          height: SWATCH,
+                          borderRadius: SWATCH / 2,
+                          backgroundColor: ink.bg,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          // A hairline keeps dark swatches (slate) visible on the dark card.
+                          borderWidth: on ? 2 : 1,
+                          borderColor: on ? c.surface : withAlpha(c.text, 0.12),
+                          outlineWidth: on ? 2 : 0,
                           outlineColor: c.text,
                           outlineStyle: 'solid',
                         }}
-                      />
+                      >
+                        {on ? <Check size={16} color={ink.fg} strokeWidth={2.6} /> : null}
+                      </Pressable>
                     );
                   })}
                 </View>
@@ -370,9 +376,10 @@ export function AppearanceSettingsPage() {
       </Section>
       <View style={{ marginTop: 10 }}>
         <Button
-          label={t('ui.settings.resetColors')}
+          label={t('ui.settings.resetPhaseColors')}
           kind="plain"
           block
+          disabled={PHASES.every((p) => chosenPhaseHex(settings, p) === DEFAULT_TIMER_PHASE_COLORS[p.tk].toUpperCase())}
           onPress={() =>
             void saveSettings({
               timerPrepHex: null,

@@ -20,7 +20,7 @@ export async function showLiveSurface(content: WorkoutStatusContent): Promise<vo
         sound: false,
         color: content.colorHex,
         priority: Notifications.AndroidNotificationPriority.LOW,
-        data: { kind: 'workout' },
+        data: { kind: content.kind ?? 'workout' },
       },
       trigger: { channelId: CHANNEL_WORKOUT_ONGOING },
     });

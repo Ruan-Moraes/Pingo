@@ -438,9 +438,10 @@ export function seedInitialDefaultsIfEmpty(
     copy.containers.forEach((c, idx) => {
       db.runSync(
         `INSERT INTO hydration_containers
-         (id, name, icon_key, color_hex, capacity_ml, original_value, original_unit, is_workout_default, sort_order)
-         VALUES (?, ?, ?, ?, ?, ?, 'ml', ?, ?);`,
-        [generateId('cnt'), c.name, c.icon, c.color, c.ml, c.ml, c.workout, idx],
+         (id, name, icon_key, color_hex, capacity_ml, original_value, original_unit, is_workout_default, sort_order, show_in_notifications)
+         VALUES (?, ?, ?, ?, ?, ?, 'ml', ?, ?, ?);`,
+        // The first two cups start as the reminder's quick-log buttons.
+        [generateId('cnt'), c.name, c.icon, c.color, c.ml, c.ml, c.workout, idx, idx < 2 ? 1 : 0],
       );
     });
 

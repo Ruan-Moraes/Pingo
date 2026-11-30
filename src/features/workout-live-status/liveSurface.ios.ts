@@ -26,6 +26,7 @@ const PHASE_SYMBOL: Record<WorkoutStatusPhase, string> = {
 };
 
 const PLAYER_URL = 'hydrotempo://workouts/player';
+const FOCUS_URL = 'hydrotempo://focus';
 
 let current: LiveActivity<WorkoutActivityProps> | null = null;
 
@@ -36,7 +37,7 @@ function toProps(content: WorkoutStatusContent): WorkoutActivityProps {
     setLabel: content.setLabel,
     nextLabel: content.nextLabel,
     colorHex: content.colorHex,
-    symbol: PHASE_SYMBOL[content.phase],
+    symbol: content.symbol ?? PHASE_SYMBOL[content.phase],
     paused: content.paused,
     stepStartedAtMs: content.stepStartedAtMs,
     stepEndsAtMs: content.stepEndsAtMs,
@@ -61,7 +62,7 @@ export async function showLiveSurface(content: WorkoutStatusContent): Promise<vo
     if (current) {
       await current.update(props, staleDate);
     } else {
-      current = WorkoutActivity.start(props, PLAYER_URL, staleDate);
+      current = WorkoutActivity.start(props, content.kind === 'focus' ? FOCUS_URL : PLAYER_URL, staleDate);
     }
   } catch {
     // Live Activities turned off by the user, or an iOS version without them

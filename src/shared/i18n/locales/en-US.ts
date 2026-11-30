@@ -4,7 +4,7 @@ import type { TranslationSchema } from './pt-BR';
 export const enUS: TranslationSchema = {
   ui: uiEnUS,
   common: {
-    appName: 'HydroTempo',
+    appName: 'Pingo',
     tagline: 'Interval Workouts & Smart Hydration',
     save: 'Save',
     cancel: 'Cancel',
@@ -27,9 +27,11 @@ export const enUS: TranslationSchema = {
     searchPlaceholder: 'Search...',
     all: 'All',
     favorites: 'Favorites',
+    typeValue: 'Tap to type the value',
   },
   tabs: {
     today: 'Today',
+    focus: 'Focus',
     workouts: 'Workouts',
     hydration: 'Water',
     history: 'History',
@@ -37,7 +39,7 @@ export const enUS: TranslationSchema = {
   },
   onboarding: {
     stepOf: 'Step {{current}} of {{total}}',
-    step1Title: 'Welcome to HydroTempo',
+    step1Title: 'Welcome to Pingo',
     step1Subtitle: 'Your workout pace and daily hydration united, 100% offline with zero ads.',
     languageLabel: 'App language',
     themeLabel: 'Appearance',
@@ -268,6 +270,13 @@ export const enUS: TranslationSchema = {
       notificationBodyAlt2: 'Quick water break: {{remaining}} to go.',
       actionDrink: '+{{volume}}',
       actionSnooze: 'Snooze 30m',
+      bedtimeTitle: 'Time to wind down 🌙',
+      bedtimeBody: 'For better sleep, avoid drinking water from now on. Bedtime is at {{time}}.',
+      loggedTitle: '{{amount}} of water logged',
+      loggedBody: '{{consumed}} of {{goal}} ({{pct}}%) · {{left}} to go',
+      loggedBodyGoalMet: "Today's goal reached: {{consumed}} of {{goal}}",
+      logFailedTitle: "Couldn't log your water",
+      logFailedBody: 'Nothing was saved. Tap the button again or open Pingo to log it.',
     },
   },
   notifications: {
@@ -275,6 +284,8 @@ export const enUS: TranslationSchema = {
       hydration: 'Water reminders',
       workoutAlerts: 'Workout alerts',
       workoutOngoing: 'Workout in progress',
+      hydrationFeedback: 'Logging confirmations',
+      focusAlerts: 'Focus alerts',
     },
     workout: {
       paused: 'Paused',
@@ -291,6 +302,13 @@ export const enUS: TranslationSchema = {
     noMoreToday: 'No more reminders today',
     streak_one: '🔥 {{count}}-day streak',
     streak_other: '🔥 {{count}}-day streak',
+    remaining: '{{volume}} to go',
+    ofGoal: 'of {{goal}}',
+    pausedShort: 'Paused',
+    offShort: 'Off',
+    noMoreTodayShort: 'Done for today',
+    streakShort_one: '🔥 {{count}} day',
+    streakShort_other: '🔥 {{count}} days',
   },
   history: {
     title: 'History & Goals',

@@ -126,14 +126,22 @@ describe('Foreground presentation', () => {
 });
 
 describe('Hydration reminder payload', () => {
-  it('carries the two first cups so snoozed reminders keep working buttons', () => {
-    expect(
-      buildHydrationNotificationData([
-        { id: 'c1', capacityMl: 300 },
-        { id: 'c2', capacityMl: 750 },
-      ]),
-    ).toEqual({ kind: 'hydration_reminder', cup1Id: 'c1', cup1Ml: 300, cup2Id: 'c2', cup2Ml: 750 });
-    expect(buildHydrationNotificationData([])).toMatchObject({ cup1Ml: 250, cup2Ml: 500, cup1Id: null });
+  it('carries the notification cups (at most three) so snoozed reminders keep working buttons', () => {
+    const cups = [
+      { id: 'c1', capacityMl: 300, name: 'Copo' },
+      { id: 'c2', capacityMl: 750, name: 'Squeeze' },
+      { id: 'c3', capacityMl: 500, name: 'Garrafa' },
+      { id: 'c4', capacityMl: 200, name: 'Xícara' },
+    ];
+    expect(buildHydrationNotificationData(cups)).toEqual({
+      kind: 'hydration_reminder',
+      cups: [
+        { id: 'c1', ml: 300, name: 'Copo' },
+        { id: 'c2', ml: 750, name: 'Squeeze' },
+        { id: 'c3', ml: 500, name: 'Garrafa' },
+      ],
+    });
+    expect(buildHydrationNotificationData([])).toEqual({ kind: 'hydration_reminder', cups: [] });
   });
 
   it('rotates the body text but keeps a custom message as is', () => {
@@ -154,6 +162,12 @@ describe('Home-screen widget', () => {
     off: 'Desligados',
     noMoreToday: 'Sem mais hoje',
     streak: (d) => (d > 0 ? `🔥 ${d}` : ''),
+    remaining: (v) => `Faltam ${v}`,
+    ofGoal: (g) => `de ${g}`,
+    pausedShort: 'Pausados',
+    offShort: 'Desligados',
+    noMoreTodayShort: 'Fim por hoje',
+    streakShort: (d) => (d > 0 ? `🔥 ${d} dias` : ''),
   };
   const base: HydroWidgetState = {
     consumedMl: 1250,
@@ -177,6 +191,23 @@ describe('Home-screen widget', () => {
     expect(p.amountLabel).toMatch(/^1,2\d* L \/ 2 L$/);
     expect(p.nextLabel).toContain('Próximo');
     expect(p.streakLabel).toBe('🔥 4');
+  });
+
+  it('builds the fields of the 1×1 and 2×2 Android widgets', () => {
+    const p = buildHydroWidgetProps(base, at(14, 30), labels);
+    expect(p.consumedLabel).toMatch(/^1,2\d* L$/);
+    expect(p.goalLabel).toBe('de 2 L');
+    expect(p.remainingLabel).toBe('Faltam 750 ml');
+    expect(p.reminderLine).toBe('🔔 14:30');
+    expect(p.streakShortLabel).toBe('🔥 4 dias');
+
+    const met = buildHydroWidgetProps({ ...base, consumedMl: 2100 }, at(15), labels);
+    expect(met.remainingLabel).toBe('Meta batida');
+    expect(met.reminderLine).toBe('');
+    expect(buildHydroWidgetProps({ ...base, remindersPaused: true }, at(15), labels).reminderLine).toBe('🔕 Pausados');
+    expect(buildHydroWidgetProps({ ...base, remindersEnabled: false }, at(15), labels).reminderLine).toBe('🔕 Desligados');
+    expect(buildHydroWidgetProps(base, null, labels).reminderLine).toBe('🔕 Fim por hoje');
+    expect(buildHydroWidgetProps({ ...base, streakDays: 0 }, at(15), labels).streakShortLabel).toBe('');
   });
 
   it('prefers goal reached, then off, then paused over the next time', () => {

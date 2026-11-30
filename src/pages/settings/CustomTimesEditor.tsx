@@ -4,8 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { parseTimeHmToMinutes } from '@/shared/lib/logicalDate';
 import { radius } from '@/shared/theme/scale';
 import { useTheme } from '@/shared/theme/ThemeContext';
-import { Minus, Plus, X } from '@/shared/ui/icons';
-import { GroupBlock, Txt } from '@/shared/ui/kit';
+import { Plus, X } from '@/shared/ui/icons';
+import { GroupBlock, Stepper, Txt } from '@/shared/ui/kit';
 import { hm } from './settingsKit';
 
 const COLS = 3;
@@ -138,26 +138,15 @@ export function CustomTimesEditor({
       </View>
 
       {/* Add bar: pick a time and add it, in one control. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, height: 52, borderRadius: radius.m, borderWidth: 1, borderColor: c.line, paddingLeft: 4, paddingRight: 6 }}>
-        <Pressable
-          onPress={() => setDraft((v) => (v - 15 + 1440) % 1440)}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('ui.custom.time')} −15 min`}
-          style={({ pressed }) => [styles.stepBtn, pressed && { backgroundColor: c.sunken }]}
-        >
-          <Minus size={18} color={c.accent} strokeWidth={2.4} />
-        </Pressable>
-        <Txt num accessibilityLabel={t('ui.custom.time')} style={{ minWidth: 64, textAlign: 'center', fontSize: 20, fontWeight: '700', color: c.text }}>
-          {draftHm}
-        </Txt>
-        <Pressable
-          onPress={() => setDraft((v) => (v + 15) % 1440)}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('ui.custom.time')} +15 min`}
-          style={({ pressed }) => [styles.stepBtn, pressed && { backgroundColor: c.sunken }]}
-        >
-          <Plus size={18} color={c.accent} strokeWidth={2.4} />
-        </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, minHeight: 52, gap: 8, borderRadius: radius.m, borderWidth: 1, borderColor: c.line, paddingLeft: 6, paddingRight: 6 }}>
+        <Stepper
+          value={draft}
+          step={15}
+          format={hm}
+          label={t('ui.custom.time')}
+          entry={{ kind: 'clock' }}
+          onChange={(v) => setDraft(((v % 1440) + 1440) % 1440)}
+        />
         <View style={{ flex: 1 }} />
         <Pressable
           onPress={add}
@@ -188,5 +177,4 @@ export function CustomTimesEditor({
 
 const styles = StyleSheet.create({
   awake: { position: 'absolute', top: 0, bottom: 0, borderRadius: 4 },
-  stepBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 });

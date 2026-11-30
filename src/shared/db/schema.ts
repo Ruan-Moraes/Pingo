@@ -2,7 +2,21 @@
  * Versioned SQLite Schema & Migrations (`14-modelagem-de-dados.md`, `RNF-012`, `RNF-016`).
  */
 
-export const CURRENT_DB_SCHEMA_VERSION = 1;
+export const CURRENT_DB_SCHEMA_VERSION = 3;
+
+/** Most cups that can be quick-log buttons on a water reminder (Android shows at most 3 buttons). */
+export const MAX_NOTIFICATION_CONTAINERS = 3;
+
+/**
+ * Marks the first two active cups as notification buttons, which is what reminders offered before the
+ * per-cup option existed. Used by migration 2 and when restoring a backup made before it.
+ */
+export const BACKFILL_NOTIFICATION_CONTAINERS_SQL = `
+  UPDATE hydration_containers SET show_in_notifications = 1
+  WHERE id IN (
+    SELECT id FROM hydration_containers WHERE archived_at IS NULL ORDER BY sort_order ASC LIMIT 2
+  );
+`;
 
 export interface SqlMigration {
   version: number;
@@ -221,6 +235,101 @@ export const MIGRATIONS: readonly SqlMigration[] = [
       CREATE INDEX IF NOT EXISTS idx_hydration_logs_session ON hydration_logs (workout_session_id) WHERE workout_session_id IS NOT NULL;
       CREATE INDEX IF NOT EXISTS idx_hydration_goals_effective ON hydration_goals (effective_from_date DESC);
       CREATE INDEX IF NOT EXISTS idx_workout_goals_effective ON workout_goals (effective_from_date DESC);
+    `,
+  },
+  {
+    version: 2,
+    name: '0002_container_show_in_notifications',
+    upSql: `
+      ALTER TABLE hydration_containers ADD COLUMN show_in_notifications INTEGER NOT NULL DEFAULT 0;
+      ${BACKFILL_NOTIFICATION_CONTAINERS_SQL}
+    `,
+  },
+  {
+    // Focus (Pomodoro) module.
+    version: 3,
+    name: '0003_focus_module',
+    upSql: `
+      CREATE TABLE IF NOT EXISTS focus_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        work_min INTEGER NOT NULL DEFAULT 25,
+        short_break_min INTEGER NOT NULL DEFAULT 5,
+        long_break_min INTEGER NOT NULL DEFAULT 15,
+        long_break_every INTEGER NOT NULL DEFAULT 4,
+        auto_start_breaks INTEGER NOT NULL DEFAULT 1,
+        auto_start_focus INTEGER NOT NULL DEFAULT 0,
+        sound_enabled INTEGER NOT NULL DEFAULT 1,
+        vibration_enabled INTEGER NOT NULL DEFAULT 1,
+        keep_awake INTEGER NOT NULL DEFAULT 0,
+        break_water_prompt INTEGER NOT NULL DEFAULT 1,
+        mute_water_reminders INTEGER NOT NULL DEFAULT 1,
+        strict_mode INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS focus_goals (
+        id TEXT PRIMARY KEY NOT NULL,
+        effective_from_date TEXT NOT NULL UNIQUE,
+        daily_pomodoros INTEGER NOT NULL DEFAULT 4,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS focus_tasks (
+        id TEXT PRIMARY KEY NOT NULL,
+        title TEXT NOT NULL,
+        color_hex TEXT NOT NULL DEFAULT '#6366F1',
+        estimated_pomodoros INTEGER NOT NULL DEFAULT 1,
+        completed_pomodoros INTEGER NOT NULL DEFAULT 0,
+        is_done INTEGER NOT NULL DEFAULT 0,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        completed_at TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS focus_sessions (
+        id TEXT PRIMARY KEY NOT NULL,
+        task_id TEXT REFERENCES focus_tasks(id) ON DELETE SET NULL,
+        task_title_snapshot TEXT,
+        logical_date TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'FOCUS',
+        started_at TEXT NOT NULL,
+        ended_at TEXT NOT NULL,
+        timezone_offset_min INTEGER NOT NULL DEFAULT 0,
+        planned_ms INTEGER NOT NULL DEFAULT 0,
+        actual_ms INTEGER NOT NULL DEFAULT 0,
+        paused_ms INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL,
+        interruptions INTEGER NOT NULL DEFAULT 0,
+        water_ml_during INTEGER NOT NULL DEFAULT 0,
+        source TEXT NOT NULL DEFAULT 'TIMER',
+        note TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS focus_companion (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        coins INTEGER NOT NULL DEFAULT 0,
+        lifetime_coins INTEGER NOT NULL DEFAULT 0,
+        equipped_json TEXT NOT NULL DEFAULT '{}',
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS focus_inventory (
+        item_id TEXT PRIMARY KEY NOT NULL,
+        acquired_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_focus_sessions_logical_date ON focus_sessions (logical_date DESC, started_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_focus_sessions_task ON focus_sessions (task_id) WHERE task_id IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_focus_goals_effective ON focus_goals (effective_from_date DESC);
+      CREATE INDEX IF NOT EXISTS idx_focus_tasks_order ON focus_tasks (is_done, sort_order ASC);
+    `,
+  },
+  {
+    // "Stop drinking before bed": reminders end this many minutes before sleep time (0 = off).
+    version: 4,
+    name: '0004_bedtime_cutoff',
+    upSql: `
+      ALTER TABLE app_settings ADD COLUMN bedtime_cutoff_min INTEGER NOT NULL DEFAULT 120;
     `,
   },
 ] as const;

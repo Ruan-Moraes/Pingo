@@ -10,6 +10,7 @@ import {
   type WorkoutCategory,
 } from '@/entities/workout';
 import {
+  BACKFILL_NOTIFICATION_CONTAINERS_SQL,
   CURRENT_DB_SCHEMA_VERSION,
 } from '@/shared/db/schema';
 import {
@@ -33,6 +34,13 @@ const BackupPayloadSchema = z.object({
   hydrationGoals: z.array(z.record(z.string(), z.unknown())),
   workoutGoals: z.array(z.record(z.string(), z.unknown())),
   dailySummaries: z.array(z.record(z.string(), z.unknown())),
+  // Focus module (schema v3). Optional so backups made before it still restore.
+  focusSettings: z.array(z.record(z.string(), z.unknown())).default([]),
+  focusGoals: z.array(z.record(z.string(), z.unknown())).default([]),
+  focusTasks: z.array(z.record(z.string(), z.unknown())).default([]),
+  focusSessions: z.array(z.record(z.string(), z.unknown())).default([]),
+  focusCompanion: z.array(z.record(z.string(), z.unknown())).default([]),
+  focusInventory: z.array(z.record(z.string(), z.unknown())).default([]),
 });
 
 const BackupEnvelopeSchema = z.object({
@@ -65,6 +73,12 @@ export async function buildBackupJsonString(
     hydrationGoals: db.getAllSync('SELECT * FROM hydration_goals;'),
     workoutGoals: db.getAllSync('SELECT * FROM workout_goals;'),
     dailySummaries: db.getAllSync('SELECT * FROM daily_summaries;'),
+    focusSettings: db.getAllSync('SELECT * FROM focus_settings;'),
+    focusGoals: db.getAllSync('SELECT * FROM focus_goals;'),
+    focusTasks: db.getAllSync('SELECT * FROM focus_tasks;'),
+    focusSessions: db.getAllSync('SELECT * FROM focus_sessions;'),
+    focusCompanion: db.getAllSync('SELECT * FROM focus_companion;'),
+    focusInventory: db.getAllSync('SELECT * FROM focus_inventory;'),
   };
 
   const canonicalPayloadJson = JSON.stringify(payload);
@@ -123,7 +137,9 @@ export async function validateAndRestoreBackupJson(
   const envelope = zodResult.data;
 
   // Barrier 4: Cryptographic SHA-256 Checksum Integrity
-  const expectedHash = await computePayloadSha256(JSON.stringify(envelope.payload));
+  // The checksum covers the payload exactly as written, before defaults were filled in.
+  const writtenPayload = (parsedUnknown as { payload?: unknown }).payload;
+  const expectedHash = await computePayloadSha256(JSON.stringify(writtenPayload));
   if (expectedHash.toLowerCase() !== envelope.sha256.toLowerCase()) {
     return { ok: false, reason: 'CHECKSUM_MISMATCH' };
   }
@@ -132,6 +148,12 @@ export async function validateAndRestoreBackupJson(
   const targetDb = db ?? getDb();
   try {
     targetDb.withTransactionSync(() => {
+      targetDb.runSync('DELETE FROM focus_sessions;');
+      targetDb.runSync('DELETE FROM focus_tasks;');
+      targetDb.runSync('DELETE FROM focus_goals;');
+      targetDb.runSync('DELETE FROM focus_settings;');
+      targetDb.runSync('DELETE FROM focus_companion;');
+      targetDb.runSync('DELETE FROM focus_inventory;');
       targetDb.runSync('DELETE FROM hydration_logs;');
       targetDb.runSync('DELETE FROM workout_sessions;');
       targetDb.runSync('DELETE FROM workout_block_exercises;');
@@ -150,11 +172,21 @@ export async function validateAndRestoreBackupJson(
       insertGenericRows(targetDb, 'workout_blocks', envelope.payload.workoutBlocks);
       insertGenericRows(targetDb, 'workout_block_exercises', envelope.payload.workoutBlockExercises);
       insertGenericRows(targetDb, 'hydration_containers', envelope.payload.hydrationContainers);
+      // Backups made before the per-cup notification option keep the old reminder buttons (first two cups).
+      if (!envelope.payload.hydrationContainers.some((r) => 'show_in_notifications' in r)) {
+        targetDb.execSync(BACKFILL_NOTIFICATION_CONTAINERS_SQL);
+      }
       insertGenericRows(targetDb, 'hydration_goals', envelope.payload.hydrationGoals);
       insertGenericRows(targetDb, 'workout_goals', envelope.payload.workoutGoals);
       insertGenericRows(targetDb, 'workout_sessions', envelope.payload.workoutSessions);
       insertGenericRows(targetDb, 'hydration_logs', envelope.payload.hydrationLogs);
       insertGenericRows(targetDb, 'daily_summaries', envelope.payload.dailySummaries);
+      insertGenericRows(targetDb, 'focus_settings', envelope.payload.focusSettings);
+      insertGenericRows(targetDb, 'focus_goals', envelope.payload.focusGoals);
+      insertGenericRows(targetDb, 'focus_tasks', envelope.payload.focusTasks);
+      insertGenericRows(targetDb, 'focus_sessions', envelope.payload.focusSessions);
+      insertGenericRows(targetDb, 'focus_companion', envelope.payload.focusCompanion);
+      insertGenericRows(targetDb, 'focus_inventory', envelope.payload.focusInventory);
     });
 
     return {
@@ -195,7 +227,7 @@ export async function exportFullBackupFile(
 ): Promise<boolean> {
   const jsonContent = await buildBackupJsonString(db);
   const datePart = new Date().toISOString().slice(0, 10);
-  const file = new File(Paths.cache, `hydrotempo-backup-${datePart}.json`);
+  const file = new File(Paths.cache, `pingo-backup-${datePart}.json`);
   file.write(jsonContent);
 
   const nowIso = new Date().toISOString();
@@ -204,7 +236,7 @@ export async function exportFullBackupFile(
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(file.uri, {
       mimeType: 'application/json',
-      dialogTitle: 'HydroTempo Backup',
+      dialogTitle: 'Pingo Backup',
     });
   }
   return true;
@@ -228,10 +260,18 @@ export async function exportHistoryCsvFile(
   db: SqlDatabasePort = getDb(),
 ): Promise<boolean> {
   const summaries = db.getAllSync<Record<string, unknown>>(
-    'SELECT * FROM daily_summaries ORDER BY logical_date DESC;',
+    `SELECT d.*, f.focus_ms, f.focus_completed FROM daily_summaries d
+         LEFT JOIN (
+           SELECT logical_date, SUM(actual_ms) AS focus_ms,
+                  SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS focus_completed
+           FROM focus_sessions WHERE kind = 'FOCUS' GROUP BY logical_date
+         ) f ON f.logical_date = d.logical_date
+         ORDER BY d.logical_date DESC;`,
   );
   const header =
-    'logical_date,hydration_consumed_ml,hydration_base_goal_ml,hydration_workout_bonus_ml,hydration_goal_met,workout_sessions_count,workout_active_minutes,workout_day_status\n';
+    'logical_date,hydration_consumed_ml,hydration_base_goal_ml,hydration_workout_bonus_ml,hydration_goal_met,workout_sessions_count,workout_active_minutes,workout_day_status' +
+    ',focus_minutes,focus_sessions_completed' +
+    '\n';
   const lines = summaries.map((r) =>
     [
       r.logical_date,
@@ -242,18 +282,20 @@ export async function exportHistoryCsvFile(
       r.workout_sessions_count,
       Math.round(Number(r.workout_active_ms ?? 0) / 60_000),
       r.workout_day_status,
+      Math.round(Number(r.focus_ms ?? 0) / 60_000),
+      Number(r.focus_completed ?? 0),
     ].join(','),
   );
 
   const csv = header + lines.join('\n');
   const datePart = new Date().toISOString().slice(0, 10);
-  const file = new File(Paths.cache, `hydrotempo-history-${datePart}.csv`);
+  const file = new File(Paths.cache, `pingo-history-${datePart}.csv`);
   file.write(csv);
 
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(file.uri, {
       mimeType: 'text/csv',
-      dialogTitle: 'HydroTempo CSV History',
+      dialogTitle: 'Pingo CSV History',
     });
   }
   return true;
@@ -277,7 +319,7 @@ export async function exportWorkoutPresetFile(
     },
   };
   const safeSlug = workout.name.replace(/[^a-z0-9]/gi, '-').toLowerCase().slice(0, 30) || 'workout';
-  const file = new File(Paths.cache, `${safeSlug}.hydrotempo-workout.json`);
+  const file = new File(Paths.cache, `${safeSlug}.pingo-workout.json`);
   file.write(JSON.stringify(preset, null, 2));
 
   if (await Sharing.isAvailableAsync()) {

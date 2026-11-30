@@ -1,0 +1,30 @@
+diff --git a/android/src/main/java/expo/modules/speech/SpeechModule.kt b/android/src/main/java/expo/modules/speech/SpeechModule.kt
+index af958a56b6e8710dcb5f1a26144270347447ed8c..37f25affdbf66d9fab1d790fa1827b3270723437 100644
+--- a/android/src/main/java/expo/modules/speech/SpeechModule.kt
++++ b/android/src/main/java/expo/modules/speech/SpeechModule.kt
+@@ -84,7 +84,7 @@ class SpeechModule : Module() {
+ 
+   private fun getVoices(): List<VoiceRecord> {
+     val nativeVoices = try {
+-      textToSpeech.voices.toList()
++      textToSpeech.voices.filterNot { it.isNetworkConnectionRequired }
+     } catch (err: Exception) {
+       throw SpeechUnableToGetVoicesException(err)
+     }
+@@ -127,10 +127,12 @@ class SpeechModule : Module() {
+       }
+     } ?: Locale.getDefault()
+ 
+-    options.voice?.let { voiceName ->
+-      textToSpeech.voices
+-        .firstOrNull { it.name == voiceName }
+-        ?.let(textToSpeech::setVoice)
++    val offlineVoice = textToSpeech.voices.firstOrNull {
++      it.name == options.voice && !it.isNetworkConnectionRequired
++    }
++    if (offlineVoice == null || textToSpeech.setVoice(offlineVoice) != TextToSpeech.SUCCESS) {
++      sendEvent(speakingErrorEvent, idToMap(id))
++      return
+     }
+ 
+     val params = Bundle().apply {

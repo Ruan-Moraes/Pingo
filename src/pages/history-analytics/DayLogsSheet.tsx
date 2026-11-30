@@ -88,6 +88,7 @@ export function DayLogsSheet({ visible, dateKey, onClose }: { visible: boolean; 
             onChange={(ml) => setEditing({ id: l.id, ml })}
             format={f.vol}
             label={t('ui.history.amount')}
+            entry={{ kind: 'volume', unit: f.unit }}
           />
           <Button
             label={t('common.save')}

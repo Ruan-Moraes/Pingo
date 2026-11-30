@@ -1,7 +1,7 @@
-import { ChevronRight, Droplet, Minus, Plus, Target } from '@/shared/ui/icons';
+import { ChevronRight, Droplet, Target } from '@/shared/ui/icons';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { PostWorkoutBonusMode } from '@/entities/app-settings';
@@ -11,7 +11,7 @@ import type { WorkoutCompletionCriteria } from '@/entities/workout-session';
 import { calculateScientificHydrationGoal } from '@/features/calculate-hydration-goal';
 import { useFormat } from '@/shared/lib/useFormat';
 import { useTheme } from '@/shared/theme/ThemeContext';
-import { Card, Group, GroupBlock, Header, Pill, Row, Screen, Section, Segmented, Txt } from '@/shared/ui/kit';
+import { Card, Group, GroupBlock, Header, Pill, Row, Screen, Section, Segmented, Stepper, Txt } from '@/shared/ui/kit';
 import { Block, DaysPicker, RadioRows } from './settingsKit';
 import { readAt } from '@/shared/lib/readAt';
 
@@ -81,53 +81,6 @@ export function GoalsSettingsPage() {
   const typeOf = (s: boolean, w: boolean): WorkoutGoalType => `${w ? 'WEEKLY' : 'DAILY'}_${s ? 'SESSIONS' : 'MINUTES'}` as WorkoutGoalType;
   const step = sessions ? 1 : weekly ? 15 : 5;
   const max = sessions ? (weekly ? 14 : 3) : weekly ? 1200 : 240;
-
-  const bigStepper = (value: string, onMinus: () => void, onPlus: () => void, minusLabel: string, plusLabel: string) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Pressable
-        onPress={onMinus}
-        accessibilityRole="button"
-        accessibilityLabel={minusLabel}
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: 20,
-          backgroundColor: c.sunken,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Minus size={18} color={c.text} strokeWidth={2} />
-      </Pressable>
-      <Txt
-        num
-        style={{
-          fontSize: 30,
-          fontWeight: '700',
-          letterSpacing: -0.6,
-          minWidth: 100,
-          textAlign: 'center',
-        }}
-      >
-        {value}
-      </Txt>
-      <Pressable
-        onPress={onPlus}
-        accessibilityRole="button"
-        accessibilityLabel={plusLabel}
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: 20,
-          backgroundColor: c.sunken,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Plus size={18} color={c.text} strokeWidth={2} />
-      </Pressable>
-    </View>
-  );
 
   return (
     <Screen testID="settings-goals-screen">
@@ -224,13 +177,16 @@ export function GoalsSettingsPage() {
               }}
             >
               <Txt variant="body">{t('ui.settings.dailyValue')}</Txt>
-              {bigStepper(
-                f.vol(cfg.baseGoalMl),
-                () => setHydrationGoal(Math.max(1200, cfg.baseGoalMl - 100), 'ml', 'MANUAL'),
-                () => setHydrationGoal(Math.min(6000, cfg.baseGoalMl + 100), 'ml', 'MANUAL'),
-                t('ui.custom.less', { step: f.vol(100) }),
-                t('ui.custom.more', { step: f.vol(100) }),
-              )}
+              <Stepper
+                value={cfg.baseGoalMl}
+                step={100}
+                min={1200}
+                max={6000}
+                format={f.vol}
+                label={t('ui.settings.dailyValue')}
+                entry={{ kind: 'volume', unit: f.unit }}
+                onChange={(v) => setHydrationGoal(v, 'ml', 'MANUAL')}
+              />
             </GroupBlock>
           )}
           {auto && calcOpen ? (
@@ -324,13 +280,16 @@ export function GoalsSettingsPage() {
             }}
           >
             <Txt variant="body">{t('ui.settings.target')}</Txt>
-            {bigStepper(
-              String(g.targetValue),
-              () => saveGoal({ targetValue: Math.max(step, g.targetValue - step) }),
-              () => saveGoal({ targetValue: Math.min(max, g.targetValue + step) }),
-              t('ui.quick.decrease'),
-              t('ui.quick.increase'),
-            )}
+            <Stepper
+              value={g.targetValue}
+              step={step}
+              min={step}
+              max={max}
+              format={(v) => `${v} ${sessions ? t('ui.settings.sessionsUnit', { count: v }) : 'min'}`}
+              label={t('ui.settings.target')}
+              entry={sessions ? { kind: 'integer' } : { kind: 'integer', suffix: 'min' }}
+              onChange={(v) => saveGoal({ targetValue: v })}
+            />
           </GroupBlock>
         </Group>
       </Section>

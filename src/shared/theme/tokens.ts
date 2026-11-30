@@ -361,6 +361,10 @@ export interface PaletteV2 {
   waterSoft: string;
   workout: string;
   workoutSoft: string;
+  /** Focus (Pomodoro) module. */
+  focus: string;
+  onFocus: string;
+  focusSoft: string;
   success: string;
   warning: string;
   warningSoft: string;
@@ -487,6 +491,7 @@ export function buildSemanticTokens(
         text3: '#858F9D',
         water: '#2CC6E8',
         workout: '#3DD39A',
+        focus: '#A48BFF',
         success: '#3DD39A',
         warning: '#F5B342',
         danger: '#FF6B6B',
@@ -501,6 +506,7 @@ export function buildSemanticTokens(
         text3: '#626D7B',
         water: '#0E7692',
         workout: '#057B54',
+        focus: '#6544D6',
         success: '#057B54',
         warning: '#9E5E02',
         danger: '#C92A2A',
@@ -517,6 +523,8 @@ export function buildSemanticTokens(
     onWater: getAccessibleOnColor(water),
     waterSoft: withAlpha(water, dark ? 0.2 : 0.12),
     workoutSoft: withAlpha(base.workout, dark ? 0.2 : 0.12),
+    onFocus: getAccessibleOnColor(base.focus),
+    focusSoft: withAlpha(base.focus, dark ? 0.2 : 0.12),
     warningSoft: withAlpha(base.warning, dark ? 0.16 : 0.12),
     dangerSoft: withAlpha(base.danger, 0.12),
     accent: v2Accent,

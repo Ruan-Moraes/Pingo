@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Bell, Check, ChevronLeft, Droplet, Minus, Moon, Plus, Sun } from '@/shared/ui/icons';
+import { Bell, Check, ChevronLeft, Droplet, Moon, Sun } from '@/shared/ui/icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -12,9 +12,10 @@ import { calculateScientificHydrationGoal } from '@/features/calculate-hydration
 import { requestNotificationPermission } from '@/features/schedule-hydration-reminders';
 import type { LocaleMode } from '@/shared/i18n';
 import { volumeToCanonicalMl, formatVolume, mlToDisplayVolume, weightToCanonicalGrams, type VolumeUnit, type WeightUnit } from '@/shared/lib/units';
+import type { StepperEntry } from '@/shared/lib/stepperEntry';
 import { radius } from '@/shared/theme/scale';
 import { useTheme } from '@/shared/theme/ThemeContext';
-import { Button, Chip, Ring, Segmented, Txt } from '@/shared/ui/kit';
+import { Button, Chip, Ring, Segmented, Stepper, Txt } from '@/shared/ui/kit';
 import { triggerHaptic } from '@/shared/ui/primitives';
 import { hm } from '../settings/settingsKit';
 
@@ -249,6 +250,7 @@ export function OnboardingPage() {
             max={THIS_YEAR - 10}
             onChange={setBirthYear}
             format={(v) => String(v)}
+            entry={{ kind: 'integer' }}
             caption={t('ui.onb.age', { count: THIS_YEAR - birthYear })}
             label={t('ui.onb.ageTitle')}
           />
@@ -265,8 +267,8 @@ export function OnboardingPage() {
             min={settings.weightUnit === 'kg' ? 30 : 66}
             max={settings.weightUnit === 'kg' ? 250 : 550}
             onChange={(v) => setWeight(Math.round(v * 10) / 10)}
-            format={(v) => v.toLocaleString(effectiveLocale)}
-            suffix={settings.weightUnit}
+            format={(v) => `${v.toLocaleString(effectiveLocale)} ${settings.weightUnit}`}
+            entry={{ kind: 'decimal', decimals: 1, suffix: settings.weightUnit }}
             label={t('ui.onb.weightTitle')}
           />
           <View style={{ alignSelf: 'center', width: 160, marginTop: 24 }}>
@@ -404,6 +406,7 @@ export function OnboardingPage() {
             max={unit === 'ml' ? 6000 : unit === 'L' ? 6 : 200}
             onChange={(v) => setManualGoal(unit === 'L' ? Math.round(v * 10) / 10 : Math.round(v))}
             format={() => formatVolume(goalMl, unit, effectiveLocale)}
+            entry={unit === 'L' ? { kind: 'decimal', decimals: 1, suffix: 'L' } : { kind: 'integer', suffix: unit === 'fl_oz' ? 'fl oz' : 'ml' }}
             caption={manualGoal != null ? t('ui.onb.goalAdjusted') : t('ui.onb.goalCalculated')}
             label={t('ui.onb.goalTitle')}
           />
@@ -582,7 +585,7 @@ export function OnboardingPage() {
   );
 }
 
-/** Large centered value with round −/+ buttons: one number per screen, easy to hit with a thumb. */
+/** One number per screen: the app's stepper pill, scaled up and stretched across, with a caption under it. */
 function BigStepper({
   value,
   onChange,
@@ -590,7 +593,7 @@ function BigStepper({
   min,
   max,
   format,
-  suffix,
+  entry,
   caption,
   label,
 }: {
@@ -600,82 +603,20 @@ function BigStepper({
   min: number;
   max: number;
   format: (v: number) => string;
-  suffix?: string;
+  entry: StepperEntry;
   caption?: string;
   label: string;
 }) {
-  const { tokens } = useTheme();
-  const c = tokens.c;
   const set = (v: number) => {
-    const n = Math.max(min, Math.min(max, Math.round(v * 100) / 100));
+    const n = Math.round(v * 100) / 100;
     if (n !== value) triggerHaptic('light');
     onChange(n);
   };
-  const btn = (dir: -1 | 1) => {
-    const disabled = dir < 0 ? value <= min : value >= max;
-    const Icon = dir < 0 ? Minus : Plus;
-    return (
-      <Pressable
-        onPress={() => set(value + dir * step)}
-        onLongPress={() => set(value + dir * step * 10)}
-        disabled={disabled}
-        accessibilityRole="button"
-        accessibilityLabel={`${dir < 0 ? '−' : '+'}${step}`}
-        hitSlop={6}
-        style={({ pressed }) => ({
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: pressed ? c.sunken : c.surface,
-          opacity: disabled ? 0.4 : 1,
-        })}
-      >
-        <Icon size={24} color={c.text} strokeWidth={2.2} />
-      </Pressable>
-    );
-  };
   return (
-    <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={label}
-      accessibilityValue={{
-        text: `${format(value)}${suffix ? ` ${suffix}` : ''}`,
-      }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? step : -step))}
-      style={{ alignItems: 'center', marginTop: 12 }}
-    >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 18,
-          alignSelf: 'stretch',
-        }}
-      >
-        {btn(-1)}
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Txt
-            num
-            style={{
-              fontSize: 56,
-              fontWeight: '700',
-              letterSpacing: -1,
-              color: c.text,
-            }}
-          >
-            {format(value)}
-            {suffix ? <Txt style={{ fontSize: 22, fontWeight: '600', color: c.text2 }}>{` ${suffix}`}</Txt> : null}
-          </Txt>
-        </View>
-        {btn(1)}
-      </View>
+    <View style={{ alignItems: 'center', marginTop: 12, gap: 8 }}>
+      <Stepper size="lg" fill value={value} step={step} min={min} max={max} format={format} entry={entry} label={label} onChange={set} />
       {caption ? (
-        <Txt variant="callout" tone="secondary" style={{ marginTop: 6 }}>
+        <Txt variant="callout" tone="secondary">
           {caption}
         </Txt>
       ) : null}
@@ -686,34 +627,8 @@ function BigStepper({
 function TimeCard({ icon: Icon, label, value, onChange }: { icon: typeof Sun; label: string; value: number; onChange: (v: number) => void }) {
   const { tokens } = useTheme();
   const c = tokens.c;
-  const btn = (dir: -1 | 1) => (
-    <Pressable
-      onPress={() => {
-        triggerHaptic('light');
-        onChange((value + dir * 15 + 1440) % 1440);
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${label} ${dir < 0 ? '−' : '+'}15 min`}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: pressed ? c.line : c.sunken,
-      })}
-    >
-      {dir < 0 ? <Minus size={20} color={c.text} strokeWidth={2.2} /> : <Plus size={20} color={c.text} strokeWidth={2.2} />}
-    </Pressable>
-  );
   return (
     <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={label}
-      accessibilityValue={{ text: hm(value) }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => onChange((value + (e.nativeEvent.actionName === 'increment' ? 15 : -15) + 1440) % 1440)}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -735,16 +650,20 @@ function TimeCard({ icon: Icon, label, value, onChange }: { icon: typeof Sun; la
       >
         <Icon size={20} color={c.text2} strokeWidth={2} />
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt variant="footnote" tone="secondary">
-          {label}
-        </Txt>
-        <Txt num style={{ fontSize: 28, fontWeight: '700', color: c.text }}>
-          {hm(value)}
-        </Txt>
-      </View>
-      {btn(-1)}
-      {btn(1)}
+      <Txt variant="body" style={{ flex: 1, minWidth: 0 }}>
+        {label}
+      </Txt>
+      <Stepper
+        value={value}
+        step={15}
+        format={hm}
+        label={label}
+        entry={{ kind: 'clock' }}
+        onChange={(v) => {
+          triggerHaptic('light');
+          onChange(((v % 1440) + 1440) % 1440);
+        }}
+      />
     </View>
   );
 }

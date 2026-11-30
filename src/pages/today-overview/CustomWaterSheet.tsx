@@ -156,6 +156,7 @@ export function CustomWaterSheet({
                 onChange={setMinute}
                 format={() => hm}
                 label={t('ui.custom.time')}
+                entry={{ kind: 'clock' }}
               />
             </View>
           </GroupBlock>

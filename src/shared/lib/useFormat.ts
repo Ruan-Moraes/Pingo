@@ -1,16 +1,10 @@
 import { useMemo } from 'react';
 import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
-import { formatVolume, type VolumeUnit } from './units';
+import { formatVolumeSmart } from './units';
 import { formatDate } from '@/shared/lib/dateFormat';
 
-/**
- * Display formatting for the v2 UI.
- * In ml mode, amounts from 1 000 ml show in liters ("1,52 L"), as in the prototype.
- */
-export function formatVolumeSmart(ml: number, unit: VolumeUnit, locale: string): string {
-  if (unit === 'ml' && Math.abs(ml) >= 1000) return formatVolume(ml, 'L', locale);
-  return formatVolume(ml, unit, locale);
-}
+/** Display formatting for the v2 UI (see `formatVolumeSmart`). */
+export { formatVolumeSmart };
 
 export function useFormat() {
   const unit = useHydroTempoStore((s) => s.settings.volumeUnit);

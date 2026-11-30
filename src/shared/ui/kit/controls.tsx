@@ -1,7 +1,9 @@
 import { Minus, Plus, type LucideIcon } from '@/shared/ui/icons';
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { i18n } from '@/shared/i18n';
+import { entryKeyboard, entrySuffix, entryToText, parseEntry, type StepperEntry } from '@/shared/lib/stepperEntry';
 import { font, radius, tabular } from '@/shared/theme/scale';
 import { useTheme } from '@/shared/theme/ThemeContext';
 import { withAlpha } from '@/shared/theme/tokens';
@@ -41,7 +43,7 @@ export function Button({
   const { tokens } = useTheme();
   const c = tokens.c;
   const accent = color ?? c.accent;
-  const onAccent = color ? (color === c.water ? c.onWater : '#FFFFFF') : c.onAccent;
+  const onAccent = color ? (color === c.water ? c.onWater : color === c.focus ? c.onFocus : '#FFFFFF') : c.onAccent;
   const map: Record<ButtonKind, { bg: string; fg: string }> = {
     primary: { bg: accent, fg: onAccent },
     tonal: { bg: color ? withAlpha(color, tokens.scheme === 'dark' ? 0.2 : 0.12) : c.accentSoft, fg: accent },
@@ -143,17 +145,19 @@ export function Segmented<T extends string | number>({
   unit?: string;
   testIDPrefix?: string;
 }) {
-  const { tokens } = useTheme();
+  const { tokens, scheme } = useTheme();
   const c = tokens.c;
+  const dark = scheme === 'dark';
   const inSheet = useContext(SurfaceContext) === 'sheet';
   const reduce = useReducedMotion();
   const [w, setW] = useState(0);
   const n = Math.max(1, options.length);
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
   // One indicator slides under the options (spring) instead of each option swapping its own background.
-  const PAD = 2;
+  const PAD = 3;
   const GAP = 2;
-  const segW = w > 0 ? (w - PAD * 2 - GAP * (n - 1)) / n : 0;
+  const BORDER = StyleSheet.hairlineWidth;
+  const segW = w > 0 ? (w - PAD * 2 - BORDER * 2 - GAP * (n - 1)) / n : 0;
   const x = useSharedValue(idx * (segW + GAP));
   useEffect(() => {
     const to = idx * (segW + GAP);
@@ -161,16 +165,29 @@ export function Segmented<T extends string | number>({
   }, [idx, segW, reduce, x]);
   const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   const hasValue = options.some((o) => o.value === value);
+  // The selected pill must read as raised in both themes: white with a soft shadow on light, and a lighter
+  // tint than the track (with a hairline) on dark, where `surface` is darker than `sunken` and a shadow is invisible.
+  const pill: ViewStyle = dark
+    ? { backgroundColor: withAlpha('#FFFFFF', 0.1), borderWidth: BORDER, borderColor: withAlpha('#FFFFFF', 0.14) }
+    : { backgroundColor: c.surface, ...styles.segShadow };
   return (
     <View
       accessibilityRole="radiogroup"
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', backgroundColor: inSheet ? c.canvas : c.sunken, borderRadius: radius.m, padding: PAD, gap: GAP }}
+      style={{
+        flexDirection: 'row',
+        backgroundColor: inSheet ? c.canvas : c.sunken,
+        borderRadius: radius.m + 2,
+        borderWidth: BORDER,
+        borderColor: c.line,
+        padding: PAD,
+        gap: GAP,
+      }}
     >
       {segW > 0 && hasValue ? (
         <Animated.View
           pointerEvents="none"
-          style={[{ position: 'absolute', top: PAD, bottom: PAD, left: PAD, width: segW, borderRadius: radius.s, backgroundColor: c.surface }, styles.segShadow, indicator]}
+          style={[{ position: 'absolute', top: PAD, bottom: PAD, left: PAD, width: segW, borderRadius: radius.m - 1 }, pill, indicator]}
         />
       ) : null}
       {options.map((o) => {
@@ -183,13 +200,17 @@ export function Segmented<T extends string | number>({
             accessibilityState={{ checked: on }}
             accessibilityLabel={unit ? `${o.label} ${unit}` : o.label}
             testID={testIDPrefix ? `${testIDPrefix}-${o.value}` : undefined}
+            hitSlop={{ top: 2, bottom: 2 }}
             style={[
-              { flex: 1, borderRadius: radius.s, paddingVertical: 7, paddingHorizontal: 6, alignItems: 'center' },
+              { flex: 1, minHeight: 36, borderRadius: radius.m - 1, paddingVertical: 8, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
               // Before the first layout there is no indicator yet: draw the selected background in place.
-              on && segW === 0 && [{ backgroundColor: c.surface }, styles.segShadow],
+              on && segW === 0 && pill,
             ]}
           >
-            <Txt variant="footnote" style={{ fontWeight: on ? '600' : '500', color: on ? c.text : c.text2 }}>
+            <Txt
+              variant="footnote"
+              style={{ fontWeight: on ? '700' : '500', color: on ? c.accent : c.text2, letterSpacing: on ? 0.1 : 0 }}
+            >
               {o.label}
             </Txt>
           </Pressable>
@@ -200,6 +221,15 @@ export function Segmented<T extends string | number>({
 }
 
 /* ---------- Stepper ---------- */
+/** "25 min" → ["25", "min"]; values without a trailing unit ("13:00", "4") stay whole. */
+function splitUnit(text: string): [string, string] {
+  const m = /^(.*\d)\s+([^\d]+)$/.exec(text);
+  return m ? [m[1] ?? text, m[2] ?? ''] : [text, ''];
+}
+
+const REPEAT_DELAY_MS = 380;
+const REPEAT_EVERY_MS = 90;
+
 export function Stepper({
   value,
   onChange,
@@ -208,6 +238,10 @@ export function Stepper({
   max = Infinity,
   format,
   label,
+  entry,
+  size = 'md',
+  fill = false,
+  color,
   testID,
 }: {
   value: number;
@@ -217,43 +251,184 @@ export function Stepper({
   max?: number;
   format?: (v: number) => string;
   label: string;
+  /** How the value can be typed (tap the value). Without it the stepper is buttons-only. */
+  entry?: StepperEntry;
+  /** `md`: the pill used in rows and sheets (default). `lg`: the same pill, scaled up for one value per screen. */
+  size?: 'md' | 'lg';
+  /** Stretch the pill to the width of its container (− and + at the ends, value centered). */
+  fill?: boolean;
+  /** Tint of the buttons and the typed value (defaults to the accent). */
+  color?: string;
   testID?: string;
 }) {
   const { tokens } = useTheme();
   const c = tokens.c;
+  const tint = color ?? c.accent;
   const inSheet = useContext(SurfaceContext) === 'sheet';
-  const set = (v: number) => onChange(Math.max(min, Math.min(max, v)));
-  const btn = (dir: -1 | 1) => (
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const clamp = (v: number) => Math.max(min, Math.min(max, v));
+  const set = (v: number) => onChange(clamp(v));
+  const shown = format ? format(value) : String(value);
+  const [num, unit] = splitUnit(shown);
+  const lg = size === 'lg';
+
+  // Press-and-hold repeats the step; the ref keeps the repeat reading the latest value between renders.
+  const live = useRef({ value, set });
+  useEffect(() => {
+    live.current = { value, set };
+  });
+  const repeat = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopRepeat = () => {
+    if (repeat.current) clearInterval(repeat.current);
+    repeat.current = null;
+  };
+  useEffect(() => stopRepeat, []);
+  const startRepeat = (dir: -1 | 1) => {
+    stopRepeat();
+    repeat.current = setInterval(() => {
+      const { value: v, set: s } = live.current;
+      const next = clamp(v + dir * step);
+      if (next === v) return stopRepeat();
+      s(next);
+    }, REPEAT_EVERY_MS);
+  };
+
+  const startEditing = () => {
+    if (!entry) return;
+    // Starts empty with the current value as the placeholder: typing replaces it on every platform
+    // (iOS ignores `selectTextOnFocus` on auto-focused inputs), and leaving it empty keeps the value.
+    setDraft('');
+    setEditing(true);
+  };
+  const commit = () => {
+    if (!editing) return;
+    setEditing(false);
+    if (!entry) return;
+    const parsed = parseEntry(entry, draft);
+    // Invalid text keeps the previous value; valid text is clamped to the field's limits.
+    if (parsed != null) set(parsed);
+  };
+
+  const btnSize = lg ? 48 : 32;
+  const btn = (dir: -1 | 1) => {
+    const off = dir < 0 ? value <= min : value >= max;
+    const Icon = dir < 0 ? Minus : Plus;
+    return (
+      <Pressable
+        onPress={() => set(value + dir * step)}
+        onLongPress={() => startRepeat(dir)}
+        onPressOut={stopRepeat}
+        delayLongPress={REPEAT_DELAY_MS}
+        disabled={off}
+        accessibilityRole="button"
+        accessibilityLabel={`${dir < 0 ? '−' : '+'} ${label}`}
+        accessibilityState={{ disabled: off }}
+        testID={testID ? `${testID}-${dir < 0 ? 'dec' : 'inc'}` : undefined}
+        hitSlop={lg ? 4 : 6}
+        style={({ pressed }) => ({
+          width: btnSize,
+          height: btnSize,
+          borderRadius: btnSize / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: off ? 'transparent' : withAlpha(tint, pressed ? 0.26 : 0.14),
+          transform: [{ scale: pressed ? 0.92 : 1 }],
+        })}
+      >
+        <Icon size={lg ? 22 : 16} color={off ? c.text3 : tint} strokeWidth={2.4} />
+      </Pressable>
+    );
+  };
+
+  const numSize = lg ? 34 : font.callout;
+  const unitVariant = lg ? 'body' : 'caption';
+  // `fill` lets the value take the free space between the buttons; otherwise it keeps a steady width.
+  const valueBox = fill ? { flex: 1, minWidth: 0 } : { minWidth: 76 };
+  const valueNode = editing && entry ? (
+    <View style={{ ...valueBox, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', paddingHorizontal: 4 }}>
+      <TextInput
+        value={draft}
+        onChangeText={setDraft}
+        onSubmitEditing={commit}
+        onBlur={commit}
+        autoFocus
+        placeholder={entryToText(entry, value, i18n.language)}
+        placeholderTextColor={withAlpha(tint, 0.45)}
+        keyboardType={entryKeyboard(entry)}
+        returnKeyType="done"
+        maxLength={8}
+        accessibilityLabel={label}
+        testID={testID ? `${testID}-input` : undefined}
+        style={{
+          minWidth: lg ? 56 : 28,
+          padding: 0,
+          textAlign: 'center',
+          color: tint,
+          fontSize: numSize,
+          fontWeight: '700',
+          borderBottomWidth: 2,
+          borderBottomColor: tint,
+          ...tabular,
+        }}
+      />
+      {entrySuffix(entry) ? (
+        <Txt variant={lg ? 'body' : 'footnote'} tone="secondary" style={{ marginLeft: 3 }}>
+          {entrySuffix(entry)}
+        </Txt>
+      ) : null}
+    </View>
+  ) : (
     <Pressable
-      onPress={() => set(value + dir * step)}
-      disabled={dir < 0 ? value <= min : value >= max}
-      accessibilityRole="button"
-      accessibilityLabel={`${dir < 0 ? '−' : '+'} ${label}`}
-      testID={testID ? `${testID}-${dir < 0 ? 'dec' : 'inc'}` : undefined}
-      style={({ pressed }) => ({
-        width: 40,
-        height: 38,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: (dir < 0 ? value <= min : value >= max) ? 0.35 : pressed ? 0.6 : 1,
-      })}
+      onPress={startEditing}
+      disabled={!entry}
+      hitSlop={6}
+      accessibilityRole={entry ? 'button' : undefined}
+      accessibilityLabel={entry ? `${label}: ${shown}` : undefined}
+      accessibilityHint={entry ? i18n.t('common.typeValue') : undefined}
+      testID={testID ? `${testID}-value` : undefined}
+      style={({ pressed }) => ({ ...valueBox, paddingHorizontal: 4, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}
     >
-      {dir < 0 ? <Minus size={18} color={c.accent} strokeWidth={2} /> : <Plus size={18} color={c.accent} strokeWidth={2} />}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', maxWidth: '100%' }}>
+        {/* A short tinted line under the number (not the unit) marks a value that can be typed. */}
+        <View style={{ paddingBottom: entry ? 3 : 0, flexShrink: 1 }}>
+          <Txt num style={{ fontSize: numSize, fontWeight: '700', color: c.text, letterSpacing: lg ? -0.8 : 0 }}>
+            {num}
+          </Txt>
+          {entry ? (
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, borderRadius: 1, backgroundColor: withAlpha(tint, 0.55) }} />
+          ) : null}
+        </View>
+        {unit ? (
+          <Txt variant={unitVariant} tone="secondary" style={{ marginLeft: lg ? 5 : 3, fontWeight: '500' }}>
+            {unit}
+          </Txt>
+        ) : null}
+      </View>
     </Pressable>
   );
+
   return (
     <View
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{ text: format ? format(value) : String(value) }}
+      accessibilityValue={{ text: shown }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? step : -step))}
-      style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: inSheet ? c.canvas : c.sunken, borderRadius: radius.m }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 2,
+        padding: lg ? 6 : 4,
+        borderRadius: 999,
+        alignSelf: fill ? 'stretch' : undefined,
+        backgroundColor: inSheet ? c.canvas : c.sunken,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: c.line,
+      }}
     >
       {btn(-1)}
-      <Txt variant="calloutStrong" num style={{ minWidth: 58, textAlign: 'center' }}>
-        {format ? format(value) : String(value)}
-      </Txt>
+      {valueNode}
       {btn(1)}
     </View>
   );
@@ -379,10 +554,10 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   segShadow: {
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 2,
+    shadowColor: '#0B1220',
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
     shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
+    elevation: 2,
   },
 });

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ios.sh snap | cpu <segundos> : footprint, threads e CPU do app no simulador iOS (processo no host macOS)
-PID=$(pgrep -n -f "CoreSimulator.*/HydroTempo$")
+PID=$(pgrep -n -f "CoreSimulator.*/Pingo$")
 case "$1" in
   snap) fp=$(footprint -p $PID 2>/dev/null | awk '/phys_footprint:/{print $2,$3} /phys_footprint_peak/{print "pico",$2,$3}' | tr '\n' ' '); th=$(top -l 1 -pid $PID -stats th | tail -1); echo "pid=$PID footprint=$fp threads=$th" ;;
   cpu) a=$(ps -o cputime= -p $PID); sleep "$2"; b=$(ps -o cputime= -p $PID); python3 - "$a" "$b" "$2" <<'PY'

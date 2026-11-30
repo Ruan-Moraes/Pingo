@@ -1,10 +1,10 @@
-import { ChevronDown, ChevronUp, Plus, Trash2 } from '@/shared/ui/icons';
+import { Bell, ChevronDown, ChevronUp, Plus, Trash2 } from '@/shared/ui/icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
 import { useShallow } from 'zustand/react/shallow';
-import type { HydrationContainer } from '@/entities/hydration-log';
+import { canShowInNotifications, MAX_NOTIFICATION_CONTAINERS, type HydrationContainer } from '@/entities/hydration-log';
 import { useFormat } from '@/shared/lib/useFormat';
 import { radius } from '@/shared/theme/scale';
 import { useTheme } from '@/shared/theme/ThemeContext';
@@ -36,7 +36,9 @@ export function ContainersManagePage() {
     icon: string;
     workout: boolean;
     color: string;
+    notify: boolean;
   }>(null);
+  const notifyCount = containers.filter((ct) => ct.showInNotifications).length;
 
   const open = (ct?: HydrationContainer) =>
     setEdit(
@@ -48,6 +50,7 @@ export function ContainersManagePage() {
             icon: ct.iconKey,
             workout: ct.isWorkoutDefault,
             color: ct.colorHex,
+            notify: ct.showInNotifications,
           }
         : {
             name: t('ui.containers.newName'),
@@ -55,6 +58,8 @@ export function ContainersManagePage() {
             icon: 'bottle',
             workout: false,
             color: '#0E7C9A',
+            // A new container joins the reminder buttons while there is room for it.
+            notify: canShowInNotifications(containers, undefined),
           },
     );
 
@@ -78,7 +83,13 @@ export function ContainersManagePage() {
             <Row
               key={ct.id}
               titleNode={<Txt variant="bodyMedium">{ct.name}</Txt>}
-              sub={`${f.vol(ct.capacityMl)}${ct.isWorkoutDefault ? ` · ${t('ui.containers.workoutDefault').toLowerCase()}` : ''}`}
+              sub={[
+                f.vol(ct.capacityMl),
+                ct.isWorkoutDefault ? t('ui.containers.workoutDefault').toLowerCase() : null,
+                ct.showInNotifications ? t('ui.containers.inNotificationsTag') : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               right={
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <View
@@ -90,6 +101,11 @@ export function ContainersManagePage() {
                   >
                     <ContainerVectorIcon iconKey={ct.iconKey} color={c.water} size={18} />
                   </View>
+                  {ct.showInNotifications && !organize ? (
+                    <View style={{ width: 22, alignItems: 'center' }} accessibilityLabel={t('ui.containers.inNotificationsTag')}>
+                      <Bell size={15} color={c.text3} strokeWidth={2} />
+                    </View>
+                  ) : null}
                   {organize ? (
                     <>
                       <IconButton
@@ -116,6 +132,11 @@ export function ContainersManagePage() {
         <Txt variant="footnote" tone="tertiary" oneLine={false} style={{ marginTop: 10, marginHorizontal: 4 }}>
           {t('ui.containers.orderNote')}
         </Txt>
+        <Txt variant="footnote" tone="tertiary" oneLine={false} style={{ marginTop: 6, marginHorizontal: 4 }}>
+          {notifyCount === 0
+            ? t('ui.containers.notificationsNone')
+            : t('ui.containers.notificationsNote', { max: MAX_NOTIFICATION_CONTAINERS })}
+        </Txt>
       </Screen>
 
       <Sheet
@@ -137,6 +158,7 @@ export function ContainersManagePage() {
                     value: edit.ml,
                     unit: 'ml',
                     isWorkoutDefault: edit.workout,
+                    showInNotifications: edit.notify,
                   });
                   setEdit(null);
                   island.show({
@@ -182,9 +204,28 @@ export function ContainersManagePage() {
                     format={f.vol}
                     onChange={(v) => setEdit({ ...edit, ml: v })}
                     label={t('ui.containers.capacity')}
+                    entry={{ kind: 'volume', unit: f.unit }}
                   />
                 }
               />
+              {(() => {
+                const full = !edit.notify && !canShowInNotifications(containers, edit.id);
+                return (
+                  <Row
+                    title={t('ui.containers.inNotifications')}
+                    sub={full ? t('ui.containers.inNotificationsFull', { max: MAX_NOTIFICATION_CONTAINERS }) : t('ui.containers.inNotificationsSub')}
+                    right={
+                      <Toggle
+                        value={edit.notify}
+                        disabled={full}
+                        label={t('ui.containers.inNotifications')}
+                        testID="container-notify-toggle"
+                        onChange={(v) => setEdit({ ...edit, notify: v })}
+                      />
+                    }
+                  />
+                );
+              })()}
               <Row
                 title={t('ui.containers.workoutDefault')}
                 right={<Toggle value={edit.workout} label={t('ui.containers.workoutDefault')} onChange={(v) => setEdit({ ...edit, workout: v })} />}

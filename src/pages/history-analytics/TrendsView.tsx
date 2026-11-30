@@ -10,6 +10,7 @@ import { useTheme } from '@/shared/theme/ThemeContext';
 import { withAlpha } from '@/shared/theme/tokens';
 import { Group, Row, Section, Segmented, Txt } from '@/shared/ui/kit';
 import { readAt } from '@/shared/lib/readAt';
+import { FocusTrends } from './FocusTrends';
 
 type Period = '7d' | '30d' | '12m';
 
@@ -140,6 +141,8 @@ export function TrendsView() {
           {labels}
         </Svg>
       </Section>
+
+      <FocusTrends period={period} todayLogicalDate={todayLogicalDate} />
 
       <Section title={t('ui.history.synergy')}>
         <Group>

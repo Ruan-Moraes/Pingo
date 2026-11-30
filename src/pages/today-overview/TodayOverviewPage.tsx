@@ -7,7 +7,7 @@ import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { HydrationContainer, HydrationLog } from '@/entities/hydration-log';
 import type { QuickTimerParams } from '@/entities/workout';
-import { getNotificationPermissionStatus } from '@/features/schedule-hydration-reminders';
+import { getNotificationPermissionStatus, isWaterDiscouragedAt } from '@/features/schedule-hydration-reminders';
 import { useFormat } from '@/shared/lib/useFormat';
 import { isRemindersPaused } from '@/shared/lib/reminders';
 import { useTheme } from '@/shared/theme/ThemeContext';
@@ -18,6 +18,7 @@ import { QuickLogDock } from './QuickLogDock';
 import { RemindersSheet } from './RemindersSheet';
 import { useWaterLogger } from './useWaterLogger';
 import { useWeekStrip } from './useWeekStrip';
+import { FocusTodayCard } from './FocusTodayCard';
 
 export function TodayOverviewPage() {
   const { t } = useTranslation();
@@ -151,6 +152,16 @@ export function TodayOverviewPage() {
         <Check size={15} color={c.success} strokeWidth={2} />
         <Txt variant="footnote" style={{ color: c.success }}>
           {t('ui.today.remindersDone')}
+        </Txt>
+      </View>
+    );
+  } else if (isWaterDiscouragedAt(new Date(), profile, settings)) {
+    // Between the bedtime cutoff and wake-up: no reminders, and no nudge to drink.
+    reminderLine = (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }} testID="today-bedtime-status">
+        <Moon size={15} color={c.text2} strokeWidth={2} />
+        <Txt variant="footnote" tone="secondary">
+          {t('ui.today.bedtimeRest')}
         </Txt>
       </View>
     );
@@ -508,6 +519,8 @@ export function TodayOverviewPage() {
             ) : null}
           </View>
         </Section>
+
+        <FocusTodayCard />
 
         <Section title={t('ui.today.recentTitle')}>
           <ScrollView

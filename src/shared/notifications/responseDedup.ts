@@ -21,3 +21,27 @@ export function claimNotificationResponse(key: string): boolean {
   kvStore.setJson(KV_KEY, [key, ...seen].slice(0, MAX_REMEMBERED));
   return true;
 }
+
+/** Forgets a key claimed for a tap that then failed, so pressing the same button again is not ignored. */
+export function releaseNotificationResponse(key: string): void {
+  const seen = kvStore.getJson<string[]>(KV_KEY) ?? [];
+  if (seen.includes(key)) kvStore.setJson(KV_KEY, seen.filter((k) => k !== key));
+}
+
+/**
+ * The `data` of a notification as the app scheduled it. The listener gets it parsed, but the Android
+ * background task receives the raw native payload, where it is a JSON string in `dataString`; reading
+ * only `data` there made every button fall back to default volumes.
+ */
+export function notificationContentData(content: { data?: unknown; dataString?: unknown }): Record<string, unknown> {
+  if (content.data && typeof content.data === 'object') return content.data as Record<string, unknown>;
+  if (typeof content.dataString === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(content.dataString);
+      if (parsed && typeof parsed === 'object') return parsed as Record<string, unknown>;
+    } catch {
+      // Not JSON: no data.
+    }
+  }
+  return {};
+}

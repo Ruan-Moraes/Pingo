@@ -3,7 +3,9 @@ import React, { createContext, useCallback, useContext, useEffect, useId, useLay
 import { useTranslation } from 'react-i18next';
 import {
   BackHandler,
+  Keyboard,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -126,6 +128,18 @@ function SheetView({ visible, onClose, onExited, title, description, headerRight
   const y = useSharedValue(40);
   const o = useSharedValue(0);
   const drag = useSharedValue(0);
+  // With the keyboard up it covers the home indicator / navigation bar, so the sheet drops that inset
+  // and keeps only a small gap above the keys.
+  const [keyboardUp, setKeyboardUp] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardUp(true));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardUp(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -191,7 +205,7 @@ function SheetView({ visible, onClose, onExited, title, description, headerRight
               borderTopLeftRadius: radius.xl,
               borderTopRightRadius: radius.xl,
               maxHeight: height * 0.84,
-              paddingBottom: Math.max(insets.bottom, 12) + 18,
+              paddingBottom: keyboardUp ? 12 : Math.max(insets.bottom, 12) + 18,
             },
             sheetStyle,
           ]}

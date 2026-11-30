@@ -84,6 +84,7 @@ import { applyAppLocale, i18n, resolveEffectiveLocale, type SupportedLocale } fr
 import { deepEqual } from '@/shared/lib/deepEqual';
 import { getLogicalDateKey } from '@/shared/lib/logicalDate';
 import { KV_KEYS, kvStore } from '@/shared/lib/kvStore';
+import { effectiveSuppressUntil } from '@/shared/lib/reminderSuppression';
 import type { VolumeUnit } from '@/shared/lib/units';
 
 /** Water logged during the running workout, linked to the session when it is saved. */
@@ -164,6 +165,7 @@ interface HydroTempoStoreState {
     value: number;
     unit: VolumeUnit;
     isWorkoutDefault?: boolean;
+    showInNotifications?: boolean;
   }) => void;
   moveContainer: (id: string, direction: 'up' | 'down') => void;
   removeContainer: (id: string) => void;
@@ -352,7 +354,7 @@ export const useHydroTempoStore = create<HydroTempoStoreState>((set, get) => ({
       profile,
       settings,
       locale: effectiveLocale,
-      suppressUntilEpochMs: suppressUntilMs,
+      suppressUntilEpochMs: effectiveSuppressUntil(suppressUntilMs),
       today: { logicalDate: todayLogicalDate, progress: todayHydration, streaks, containers },
     });
     set({

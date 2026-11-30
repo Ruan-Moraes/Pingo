@@ -276,18 +276,22 @@ class OfflineAudioAndVoiceService {
 
     try {
       const voices = await this.getOfflineVoices(options.language);
-      // If device explicitly reports 0 voices on Android, trigger local sound fallback immediately
-      const allVoicesCount = voices.length || (await this.allVoices()).length;
       // A saved voice that no longer exists (OS update, other device after restore) falls back to the best one.
       const chosen =
         (options.voiceIdentifier && voices.find((v) => v.identifier === options.voiceIdentifier)?.identifier) || voices[0]?.identifier;
 
-      if (allVoicesCount === 0 && options.fallbackCue) {
-        await this.playCue(options.fallbackCue, {
-          volume: options.volume,
-          musicMode: options.musicMode,
-          vibrationEnabled: Boolean(options.vibrationEnabled),
-        });
+      const shouldUseFallback = !chosen && (
+        Platform.OS === 'android' ||
+        (options.fallbackCue != null && (await this.allVoices()).length === 0)
+      );
+      if (shouldUseFallback) {
+        if (options.fallbackCue) {
+          await this.playCue(options.fallbackCue, {
+            volume: options.volume,
+            musicMode: options.musicMode,
+            vibrationEnabled: Boolean(options.vibrationEnabled),
+          });
+        }
         return;
       }
 

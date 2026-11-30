@@ -1,12 +1,15 @@
+import * as Linking from 'expo-linking';
 import { useRouter, type Href } from 'expo-router';
 import {
   Bell,
+  Brain,
   Check,
   ChevronRight,
   CupSoda,
   Database,
   Droplet,
   Globe,
+  Lock,
   Palette,
   Search,
   Smartphone,
@@ -28,10 +31,13 @@ import { useFormat } from '@/shared/lib/useFormat';
 import { font, radius } from '@/shared/theme/scale';
 import { isRemindersPaused } from '@/shared/lib/reminders';
 import { useTheme } from '@/shared/theme/ThemeContext';
-import { EmptyState, Group, GroupBlock, Header, Row, Screen, Section, Segmented, Txt, type TileSpec } from '@/shared/ui/kit';
+import { EmptyState, Group, GroupBlock, Header, Row, Screen, Section, Segmented, Txt, useIsland, type TileSpec } from '@/shared/ui/kit';
+import { useFocusStore } from '@/app/store/useFocusStore';
 import { hm } from './settingsKit';
 
-type PageKey = 'profile' | 'goals' | 'hydration' | 'timer' | 'appearance' | 'language' | 'data' | 'containers';
+const PRIVACY_POLICY_URL = 'https://hydrotempo-privacidade.ruanmoraessantosbarb.chatgpt.site';
+
+type PageKey = 'profile' | 'goals' | 'hydration' | 'timer' | 'appearance' | 'language' | 'data' | 'containers' | 'focus';
 const ROUTE: Record<PageKey, Href> = {
   profile: '/settings/profile',
   goals: '/settings/goals',
@@ -41,6 +47,7 @@ const ROUTE: Record<PageKey, Href> = {
   language: '/settings/language-units',
   data: '/settings/data',
   containers: '/hydration/containers',
+  focus: '/settings/focus',
 };
 /** Search index (labels are i18n keys under ui.settings.index). */
 const INDEX: [string, PageKey][] = [
@@ -74,11 +81,15 @@ const INDEX: [string, PageKey][] = [
   ['weight', 'profile'],
   ['sleep', 'profile'],
   ['rollover', 'profile'],
+  ['focusDurations', 'focus'],
+  ['focusGoal', 'focus'],
+  ['focusStrict', 'focus'],
 ];
 
 export function SettingsHubPage() {
   const { t } = useTranslation();
   const router = useRouter();
+  const island = useIsland();
   const { tokens, scheme } = useTheme();
   const c = tokens.c;
   const f = useFormat();
@@ -100,6 +111,8 @@ export function SettingsHubPage() {
     })),
   );
   const [q, setQ] = useState('');
+  const focusSettings = useFocusStore((s) => s.settings);
+  const focusGoal = useFocusStore((s) => s.dailyGoal);
 
   const tile = (icon: LucideIcon, kind: 'water' | 'work' | 'acc' | 'neu'): TileSpec => {
     const m = {
@@ -369,6 +382,20 @@ export function SettingsHubPage() {
             </Group>
           </Section>
 
+          <Section title={t('ui.focus.title')}>
+            <Group>
+              <Row
+                tile={{ icon: Brain, bg: c.focusSoft, fg: c.focus }}
+                title={t('ui.settings.pages.focus')}
+                sub={t('ui.focus.settings.goalValue', { count: focusGoal })}
+                value={`${focusSettings.workMin}/${focusSettings.shortBreakMin} min`}
+                chevron
+                onPress={() => go('focus')}
+                testID="settings-focus-row"
+              />
+            </Group>
+          </Section>
+
           <Section title={t('ui.settings.pages.appearance')}>
             <Group>
               <GroupBlock style={{ paddingBottom: 10 }}>
@@ -456,6 +483,16 @@ export function SettingsHubPage() {
                 value={settings.lastBackupAt ? f.shortDate(new Date(settings.lastBackupAt)) : t('ui.settings.never')}
                 chevron
                 onPress={() => go('data')}
+              />
+              <Row
+                tile={tile(Lock, 'neu')}
+                title={t('ui.settings.privacyPolicy')}
+                chevron
+                onPress={() => {
+                  void Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
+                    island.show({ title: t('ui.settings.privacyPolicyUnavailable') });
+                  });
+                }}
               />
             </Group>
           </Section>

@@ -7,8 +7,7 @@
  *
  * Applied through a config plugin because `android/` is generated (Continuous Native Generation).
  */
-const { withMainActivity } = require('expo/config-plugins');
-const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode');
+const { CodeGenerator, withMainActivity } = require('expo/config-plugins');
 
 const CODE = `    // Highest refresh rate at the current resolution (same size, so no mode switch flicker).
     run {
@@ -35,7 +34,7 @@ module.exports = function withHighRefreshRate(config) {
     if (!src.includes('import android.os.Build')) {
       cfg.modResults.contents = src.replace(/^package .*$/m, (m) => `${m}\n\nimport android.os.Build`);
     }
-    cfg.modResults.contents = mergeContents({
+    cfg.modResults.contents = CodeGenerator.mergeContents({
       tag: 'hydrotempo-high-refresh-rate',
       src: cfg.modResults.contents,
       newSrc: CODE,

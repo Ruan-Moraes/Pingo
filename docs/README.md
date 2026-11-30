@@ -1,6 +1,8 @@
-# HydroTempo — Documentação de Produto, Requisitos e Arquitetura
+# Pingo (antigo HydroTempo) — Documentação de Produto, Requisitos e Arquitetura
 
 > **HydroTempo** (`HydroTempo: Treino & Água` / `HydroTempo: HIIT & Water` / `HydroTempo: HIIT y Agua`) é um aplicativo mobile multiplataforma (Android e iOS), **100% offline-first**, desenvolvido com **React Native, Expo e TypeScript** sob a arquitetura **Feature-Sliced Design (FSD)**. Ele unifica em uma única experiência coesa um **Temporizador Avançado de Treinos Intervalados** e um **Gerenciador Inteligente de Hidratação Diária**.
+
+> **Nome atualizado em 29/11/2026:** o app passou a se chamar **Pingo**, o nome do mascote do módulo Foco. Os documentos abaixo foram escritos com o nome antigo, HydroTempo. Os identificadores técnicos (`com.hydrotempo.app`, esquema `hydrotempo://`, banco `hydrotempo.db`) continuam iguais para não quebrar instalações existentes.
 
 ---
 

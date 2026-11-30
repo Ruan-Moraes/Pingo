@@ -64,6 +64,8 @@ export interface AppSettings {
   reminderActiveDaysMask: number;
   quietHours: QuietHoursRange[];
   stopWhenGoalMet: boolean;
+  /** Minutes before sleep time after which no water is suggested (0 = off). */
+  bedtimeCutoffMin: number;
   reminderSoundId: string;
   reminderCustomMessage: string | null;
   workoutHydrationMode: WorkoutHydrationMode;
@@ -122,6 +124,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   reminderActiveDaysMask: 127,
   quietHours: [],
   stopWhenGoalMet: true,
+  bedtimeCutoffMin: 120,
   reminderSoundId: 'droplet',
   reminderCustomMessage: null,
   workoutHydrationMode: 'SUPPRESS_WORK',
@@ -196,6 +199,7 @@ export function getAppSettings(db: SqlDatabasePort = getDb()): AppSettings {
     reminderActiveDaysMask: Number(row.reminder_active_days_mask ?? 127),
     quietHours: safeJsonParse<QuietHoursRange[]>(row.quiet_hours_json as string, []),
     stopWhenGoalMet: Boolean(row.stop_when_goal_met),
+    bedtimeCutoffMin: Number(row.bedtime_cutoff_min ?? 120),
     reminderSoundId: (row.reminder_sound_id as string) ?? 'droplet',
     reminderCustomMessage: (row.reminder_custom_message as string | null) ?? null,
     workoutHydrationMode: (row.workout_hydration_mode as WorkoutHydrationMode) ?? 'SUPPRESS_WORK',
@@ -260,6 +264,7 @@ export function updateAppSettings(
          reminder_active_days_mask = ?,
          quiet_hours_json = ?,
          stop_when_goal_met = ?,
+         bedtime_cutoff_min = ?,
          reminder_sound_id = ?,
          reminder_custom_message = ?,
          workout_hydration_mode = ?,
@@ -310,6 +315,7 @@ export function updateAppSettings(
       next.reminderActiveDaysMask,
       JSON.stringify(next.quietHours),
       next.stopWhenGoalMet ? 1 : 0,
+      next.bedtimeCutoffMin,
       next.reminderSoundId,
       next.reminderCustomMessage,
       next.workoutHydrationMode,

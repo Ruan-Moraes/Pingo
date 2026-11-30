@@ -18,23 +18,39 @@ function labels(): HydroWidgetLabels {
     off: t('widget.off'),
     noMoreToday: t('widget.noMoreToday'),
     streak: (days) => (days > 0 ? t('widget.streak', { count: days }) : ''),
+    remaining: (volume) => t('widget.remaining', { volume }),
+    ofGoal: (goal) => t('widget.ofGoal', { goal }),
+    pausedShort: t('widget.pausedShort'),
+    offShort: t('widget.offShort'),
+    noMoreTodayShort: t('widget.noMoreTodayShort'),
+    streakShort: (days) => (days > 0 ? t('widget.streakShort', { count: days }) : ''),
   };
 }
 
 type WidgetHandle = Pick<typeof HydroWidgetStub, 'updateSnapshot' | 'updateTimeline'>;
 
-let widgetHandle: WidgetHandle | null | undefined;
+let widgetHandles: WidgetHandle[] | undefined;
 
-/** Loaded on first use: the native module is missing in Expo Go and in Jest. */
-function getWidget(): WidgetHandle | null {
-  if (widgetHandle !== undefined) return widgetHandle;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    widgetHandle = (require('./HydroWidget') as { default: WidgetHandle }).default;
-  } catch {
-    widgetHandle = null;
-  }
-  return widgetHandle;
+/**
+ * Loaded on first use: the native module is missing in Expo Go and in Jest. Android has two widgets
+ * (2×2 `HydroWidget` and 1×1 `HydroWidgetCompact`); iOS has one with several sizes.
+ */
+function getWidgets(): WidgetHandle[] {
+  if (widgetHandles !== undefined) return widgetHandles;
+  const load = (load: () => { default: WidgetHandle }): WidgetHandle | null => {
+    try {
+      return load().default;
+    } catch {
+      return null;
+    }
+  };
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  widgetHandles = [
+    load(() => require('./HydroWidget')),
+    Platform.OS === 'android' ? load(() => require('./HydroWidgetCompact')) : null,
+  ].filter((w): w is WidgetHandle => w != null);
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  return widgetHandles;
 }
 
 let pending: ReturnType<typeof setTimeout> | null = null;
@@ -44,18 +60,28 @@ function push(): void {
   pending = null;
   if (!latest) return;
   const { state, reminderDates, rolloverAt } = latest;
-  const HydroWidget = getWidget();
-  if (!HydroWidget) return;
-  try {
-    if (Platform.OS === 'ios') {
-      // On iOS `updateSnapshot` replaces the timeline anyway, so send the full one.
-      HydroWidget.updateTimeline(buildHydroWidgetTimeline(state, reminderDates, rolloverAt, labels()));
-    } else {
-      HydroWidget.updateSnapshot(buildHydroWidgetProps(state, reminderDates[0] ?? null, labels()));
+  for (const widget of getWidgets()) {
+    try {
+      if (Platform.OS === 'ios') {
+        // On iOS `updateSnapshot` replaces the timeline anyway, so send the full one.
+        widget.updateTimeline(buildHydroWidgetTimeline(state, reminderDates, rolloverAt, labels()));
+      } else {
+        widget.updateSnapshot(buildHydroWidgetProps(state, reminderDates[0] ?? null, labels()));
+      }
+    } catch {
+      // No widget target in this build (Expo Go, web)
     }
-  } catch {
-    // No widget target in this build (Expo Go, web)
   }
+}
+
+/**
+ * Redraws the widgets with the last state pushed. On Android the widget colors are fixed when it renders
+ * (light or dark palette of the device), so the app calls this when the system theme changes.
+ */
+export function redrawHydroWidgets(): void {
+  if (Platform.OS !== 'android' || !latest) return;
+  if (pending) clearTimeout(pending);
+  pending = setTimeout(push, 300);
 }
 
 /**

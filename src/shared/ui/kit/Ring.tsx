@@ -5,7 +5,11 @@ import Svg, { Circle } from 'react-native-svg';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/** Progress ring (prototype `C.ring`): round caps, starts at 12 o'clock, animates 350 ms. */
+/**
+ * Progress ring (prototype `C.ring`): round caps, starts at 12 o'clock, animates 350 ms. With `glideMs` it
+ * glides linearly to each new value instead (e.g. 1000 for a timer that ticks once a second), so it moves
+ * steadily rather than in steps; going backwards (a new phase) always takes the short eased animation.
+ */
 export function Ring({
   progress,
   size,
@@ -14,6 +18,7 @@ export function Ring({
   track,
   children,
   accessibilityLabel,
+  glideMs,
 }: {
   progress: number;
   size: number;
@@ -22,6 +27,7 @@ export function Ring({
   track: string;
   children?: React.ReactNode;
   accessibilityLabel?: string;
+  glideMs?: number;
 }) {
   const reduce = useReducedMotion();
   const r = (size - stroke) / 2;
@@ -29,8 +35,14 @@ export function Ring({
   const p = useSharedValue(Math.max(0, Math.min(1, progress)));
   useEffect(() => {
     const target = Math.max(0, Math.min(1, progress));
-    p.value = reduce ? target : withTiming(target, { duration: 350 });
-  }, [progress, p, reduce]);
+    if (reduce) {
+      p.value = target;
+    } else if (glideMs && target >= p.value) {
+      p.value = withTiming(target, { duration: glideMs, easing: Easing.linear });
+    } else {
+      p.value = withTiming(target, { duration: 350, easing: Easing.out(Easing.cubic) });
+    }
+  }, [progress, p, reduce, glideMs]);
   const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: circ * (1 - p.value) }));
   return (
     <View

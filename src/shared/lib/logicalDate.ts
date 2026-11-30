@@ -126,3 +126,30 @@ export function isMinuteWithinWindow(
   // Wraps across midnight (e.g. 08:00 [480] -> 01:30 [90])
   return m >= s || m < e;
 }
+
+/** Choices offered for "stop drinking before bed", in minutes (0 = no cutoff). */
+export const BEDTIME_CUTOFF_OPTIONS = [0, 60, 120, 180] as const;
+/** Default cutoff: urologists usually advise stopping fluids 2–3 h before bed to avoid waking up to pee. */
+export const DEFAULT_BEDTIME_CUTOFF_MIN = 120;
+
+/**
+ * Minute of day after which drinking is no longer advised: `sleep − cutoff`. The cutoff is shortened so at
+ * least 4 h of the awake window stay available for drinking (very short days keep most of their window).
+ */
+export function getDrinkingWindowEndMinute(wakeTimeMin: number, sleepTimeMin: number, cutoffMin: number): number {
+  const awake = getAwakeDurationMinutes(wakeTimeMin, sleepTimeMin);
+  const cutoff = Math.max(0, Math.min(cutoffMin || 0, awake - 240));
+  return (((sleepTimeMin - cutoff) % 1440) + 1440) % 1440;
+}
+
+/** True between the drinking cutoff and the next wake-up, i.e. while water is no longer advised. */
+export function isInBedtimeCutoff(
+  minuteOfDay: number,
+  wakeTimeMin: number,
+  sleepTimeMin: number,
+  cutoffMin: number,
+): boolean {
+  if (!cutoffMin) return false;
+  const end = getDrinkingWindowEndMinute(wakeTimeMin, sleepTimeMin, cutoffMin);
+  return isMinuteWithinWindow(minuteOfDay, end, wakeTimeMin);
+}

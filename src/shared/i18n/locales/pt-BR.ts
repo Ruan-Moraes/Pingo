@@ -2,7 +2,7 @@ import { uiPtBR } from './ui/pt-BR';
 export const ptBR = {
   ui: uiPtBR,
   common: {
-    appName: 'HydroTempo',
+    appName: 'Pingo',
     tagline: 'Treinos Intervalados & Hidratação Inteligente',
     save: 'Salvar',
     cancel: 'Cancelar',
@@ -25,9 +25,11 @@ export const ptBR = {
     searchPlaceholder: 'Buscar...',
     all: 'Todos',
     favorites: 'Favoritos',
+    typeValue: 'Toque para digitar o valor',
   },
   tabs: {
     today: 'Hoje',
+    focus: 'Foco',
     workouts: 'Treinos',
     hydration: 'Água',
     history: 'Histórico',
@@ -35,7 +37,7 @@ export const ptBR = {
   },
   onboarding: {
     stepOf: 'Passo {{current}} de {{total}}',
-    step1Title: 'Bem-vindo ao HydroTempo',
+    step1Title: 'Bem-vindo ao Pingo',
     step1Subtitle: 'Seu ritmo de treino e hidratação diária unidos, 100% offline e sem anúncios.',
     languageLabel: 'Idioma do aplicativo',
     themeLabel: 'Aparência',
@@ -266,6 +268,13 @@ export const ptBR = {
       notificationBodyAlt2: 'Pausa rápida para a água: faltam {{remaining}}.',
       actionDrink: '+{{volume}}',
       actionSnooze: 'Adiar 30m',
+      bedtimeTitle: 'Hora de desacelerar 🌙',
+      bedtimeBody: 'Para dormir bem, evite beber água a partir de agora. Você vai deitar às {{time}}.',
+      loggedTitle: '{{amount}} de água registrados',
+      loggedBody: '{{consumed}} de {{goal}} ({{pct}}%) · faltam {{left}}',
+      loggedBodyGoalMet: 'Meta de hoje batida: {{consumed}} de {{goal}}',
+      logFailedTitle: 'Não foi possível registrar a água',
+      logFailedBody: 'Nada foi salvo. Toque no botão de novo ou abra o Pingo para registrar.',
     },
   },
   notifications: {
@@ -273,6 +282,8 @@ export const ptBR = {
       hydration: 'Lembretes de água',
       workoutAlerts: 'Alertas de treino',
       workoutOngoing: 'Treino em andamento',
+      hydrationFeedback: 'Confirmações de registro',
+      focusAlerts: 'Alertas de foco',
     },
     workout: {
       paused: 'Pausado',
@@ -289,6 +300,13 @@ export const ptBR = {
     noMoreToday: 'Sem mais lembretes hoje',
     streak_one: '🔥 {{count}} dia seguido',
     streak_other: '🔥 {{count}} dias seguidos',
+    remaining: 'Faltam {{volume}}',
+    ofGoal: 'de {{goal}}',
+    pausedShort: 'Pausados',
+    offShort: 'Desligados',
+    noMoreTodayShort: 'Fim por hoje',
+    streakShort_one: '🔥 {{count}} dia',
+    streakShort_other: '🔥 {{count}} dias',
   },
   history: {
     title: 'Histórico & Metas',

@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronRight, Copy, Pencil, Plus, Trash2 } from '@/shared/ui/icons';
+import { ChevronDown, ChevronRight, ChevronUp, Copy, Pencil, Plus, RotateCcw, SlidersHorizontal, Timer, Trash2, Zap, type LucideIcon } from '@/shared/ui/icons';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -18,7 +18,7 @@ import { generateId } from '@/shared/lib/id';
 import { useFormat } from '@/shared/lib/useFormat';
 import { font, radius } from '@/shared/theme/scale';
 import { useTheme } from '@/shared/theme/ThemeContext';
-import { Button, Chip, ConfirmSheet, Field, Group, GroupBlock, Row, Screen, Section, Segmented, Stepper, Toggle, Txt, useIsland } from '@/shared/ui/kit';
+import { Button, Chip, ConfirmSheet, Field, Group, GroupBlock, Row, Screen, Section, Segmented, Sheet, Stepper, Toggle, Txt, useIsland } from '@/shared/ui/kit';
 import { Timeline, useBlockSummary } from './timeline';
 
 /** Keeps a block consistent with its mode (circuit = one exercise per set, continuous ≥ 1 min). */
@@ -51,8 +51,96 @@ const DraftInput = memo(function DraftInput({ initial, onCommit, ...props }: Omi
   );
 });
 
+/** Compact block action: icon-only (move up/down) or icon + label (duplicate, remove), on a tinted pill. */
+function BlockAction({
+  icon: Icon,
+  label,
+  onPress,
+  showLabel,
+  danger,
+}: {
+  icon: LucideIcon;
+  label: string;
+  onPress: () => void;
+  showLabel?: boolean;
+  danger?: boolean;
+}) {
+  const { tokens } = useTheme();
+  const c = tokens.c;
+  const fg = danger ? c.danger : c.accent;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={4}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        height: 36,
+        minWidth: 36,
+        paddingHorizontal: showLabel ? 12 : 0,
+        justifyContent: 'center',
+        borderRadius: radius.pill,
+        backgroundColor: danger ? c.dangerSoft : c.sunken,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Icon size={17} color={fg} strokeWidth={2} />
+      {showLabel ? (
+        <Txt variant="footnoteStrong" style={{ color: fg }}>
+          {label}
+        </Txt>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** Icon of each block mode (editor and "add block" sheet). */
+const MODE_ICON: Record<BlockMode, LucideIcon> = { CONTINUOUS: Timer, INTERVAL: Zap, CIRCUIT: RotateCcw };
+
 const CATEGORIES: WorkoutCategory[] = ['HIIT', 'TABATA', 'CALISTHENICS', 'STRENGTH', 'JUMP_ROPE', 'RUNNING', 'STRETCHING', 'FUNCTIONAL', 'OTHER'];
 type Tri = 'global' | 'on' | 'off';
+
+/**
+ * One exercise of a circuit block: its number, an editable name and a pencil. Tapping anywhere on the row
+ * (the pencil included) puts the cursor in the name and selects it, so it can be retyped at once.
+ */
+function ExerciseNameRow({ index, name, label, onChange }: { index: number; name: string; label: string; onChange: (v: string) => void }) {
+  const { tokens } = useTheme();
+  const c = tokens.c;
+  const input = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [editing, setEditing] = useState(false);
+  const edit = () => input.current?.focus();
+  return (
+    <Pressable onPress={edit} accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 }}>
+      <Txt variant="callout" tone="tertiary" num style={{ width: 18 }}>
+        {index + 1}
+      </Txt>
+      <TextInput
+        ref={input}
+        value={name}
+        onChangeText={onChange}
+        selectTextOnFocus
+        returnKeyType="done"
+        onFocus={() => setEditing(true)}
+        onBlur={() => setEditing(false)}
+        accessibilityLabel={label}
+        style={{ flex: 1, color: c.text, fontSize: font.callout, paddingVertical: 6 }}
+      />
+      <Pressable
+        onPress={edit}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({ pressed }) => ({ padding: 6, opacity: pressed ? 0.5 : 1 })}
+      >
+        <Pencil size={16} color={editing ? c.accent : c.text3} strokeWidth={2} />
+      </Pressable>
+    </Pressable>
+  );
+}
 
 export function WorkoutEditorPage() {
   const { t } = useTranslation();
@@ -91,6 +179,7 @@ export function WorkoutEditorPage() {
   const [open, setOpen] = useState<string | null>(() => blocks[0]?.id ?? null);
   const [dirty, setDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
   const total = useMemo(() => calculateBlocksTotalDurationMs(blocks), [blocks]);
   // Setting the same value again is a no-op render, so this is cheap after the first edit.
@@ -334,20 +423,15 @@ export function WorkoutEditorPage() {
               />
             ))}
           </Group>
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }} testID="add-block-btn">
-            {(['CONTINUOUS', 'INTERVAL', 'CIRCUIT'] as BlockMode[]).map((m) => (
-              <Button
-                key={m}
-                label={t(`ui.workouts.mode.${m}`)}
-                kind="tonal"
-                size="sm"
-                icon={Plus}
-                onPress={() => addBlock(m)}
-                block
-                style={{ flex: 1, minWidth: 0, paddingHorizontal: 6, gap: 4 }}
-              />
-            ))}
-          </View>
+          <Button
+            label={t('ui.editor.addBlock')}
+            kind="tonal"
+            icon={Plus}
+            block
+            onPress={() => setAddOpen(true)}
+            testID="add-block-btn"
+            style={{ marginTop: 10 }}
+          />
         </Section>
 
         <Section title={t('ui.editor.behavior')}>
@@ -450,6 +534,24 @@ export function WorkoutEditorPage() {
         </Section>
         <View style={{ height: 20 }} />
       </Screen>
+      <Sheet visible={addOpen} onClose={() => setAddOpen(false)} title={t('ui.editor.addBlockTitle')}>
+        <Group>
+          {(['CONTINUOUS', 'INTERVAL', 'CIRCUIT'] as BlockMode[]).map((m) => (
+            <Row
+              key={m}
+              tile={{ icon: MODE_ICON[m], bg: c.accentSoft, fg: c.accent }}
+              title={t(`ui.workouts.mode.${m}`)}
+              sub={t(`ui.editor.modeDesc.${m}`)}
+              chevron
+              onPress={() => {
+                setAddOpen(false);
+                addBlock(m);
+              }}
+              testID={`add-block-${m}`}
+            />
+          ))}
+        </Group>
+      </Sheet>
       <ConfirmSheet
         visible={confirmDiscard}
         onClose={() => setConfirmDiscard(false)}
@@ -499,6 +601,11 @@ const BlockEditor = memo(function BlockEditor({
   const f = useFormat();
   const summary = useBlockSummary();
 
+  const [moreOpen, setMoreOpen] = useState(false);
+  const interval = b.blockMode !== 'CONTINUOUS';
+  const isLast = i === count - 1;
+
+  // Secondary options: same steppers as before, as rows inside "More options".
   const msStep = (key: keyof WorkoutBlock, label: string, stepS: number, minS = 0, sub?: string) => (
     <Row
       _index={1}
@@ -513,18 +620,46 @@ const BlockEditor = memo(function BlockEditor({
           onChange={(v) => onUpdate(b.id, { [key]: v * 1000 } as Partial<WorkoutBlock>)}
           format={f.mmss}
           label={label}
+          entry={{ kind: 'duration' }}
         />
       }
     />
   );
-  const countStep = (key: 'setsCount' | 'cyclesCount', label: string) => (
-    <Row _index={1} title={label} right={<Stepper value={b[key]} min={1} max={99} onChange={(v) => onUpdate(b.id, { [key]: v })} label={label} />} />
+  // Main values (the numbers that define the block): one line each, label on the left and the stepper pill on the right.
+  const mainLine = (label: string, stepper: React.ReactNode) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Txt variant="body" style={{ flex: 1, minWidth: 0 }}>
+        {label}
+      </Txt>
+      {stepper}
+    </View>
   );
+  const msTile = (key: 'workDurationMs' | 'restDurationMs', label: string, stepS: number, minS: number) =>
+    mainLine(
+      label,
+      <Stepper
+        value={b[key] / 1000}
+        step={stepS}
+        min={minS}
+        max={5940}
+        onChange={(v) => onUpdate(b.id, { [key]: v * 1000 })}
+        format={f.mmss}
+        label={label}
+        entry={{ kind: 'duration' }}
+      />,
+    );
   const setExercise = (k: number, ex: WorkoutBlockExercise, v: string) => {
     const next = [...b.exercises];
     next[k] = { ...ex, exerciseName: v };
     onUpdate(b.id, { exercises: next });
   };
+  const moreSummary = [
+    `${t('ui.workouts.phase.prep')} ${f.mmss(b.prepDurationMs / 1000)}`,
+    interval ? t('ui.workouts.cycles', { count: b.cyclesCount }) : null,
+    !isLast ? `${t('ui.workouts.phase.transition')} ${f.mmss(b.blockRestDurationMs / 1000)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <>
@@ -543,58 +678,117 @@ const BlockEditor = memo(function BlockEditor({
       />
       {isOpen ? (
         <>
-          <GroupBlock _index={1} style={{ paddingTop: 4 }}>
-            <View style={{ marginTop: 12 }}>
-              <Field label={t('workouts.editor.blockName')} value={b.name} onChangeText={(v) => onUpdate(b.id, { name: v })} style={{ marginBottom: 0 }} />
+          <GroupBlock _index={1} style={{ gap: 12 }}>
+            <Field label={t('workouts.editor.blockName')} value={b.name} onChangeText={(v) => onUpdate(b.id, { name: v })} style={{ marginBottom: 0 }} />
+            <View style={{ gap: 6 }}>
+              <Segmented
+                options={(['CONTINUOUS', 'INTERVAL', 'CIRCUIT'] as BlockMode[]).map((m) => ({ value: m, label: t(`ui.workouts.mode.${m}`) }))}
+                value={b.blockMode}
+                onChange={(m) => onUpdate(b.id, { blockMode: m })}
+              />
+              <Txt variant="footnote" tone="secondary" oneLine={false}>
+                {t(`ui.editor.modeDesc.${b.blockMode}`)}
+              </Txt>
             </View>
-            <Segmented
-              options={(['CONTINUOUS', 'INTERVAL', 'CIRCUIT'] as BlockMode[]).map((m) => ({ value: m, label: t(`ui.workouts.mode.${m}`) }))}
-              value={b.blockMode}
-              onChange={(m) => onUpdate(b.id, { blockMode: m })}
-            />
           </GroupBlock>
-          {msStep('prepDurationMs', t('ui.workouts.phase.prep'), 5)}
-          {msStep(
-            'workDurationMs',
-            b.blockMode === 'CONTINUOUS' ? t('ui.quick.duration') : t('ui.workouts.phase.work'),
-            b.blockMode === 'CONTINUOUS' ? 60 : 5,
-            5,
-          )}
-          {b.blockMode !== 'CONTINUOUS' ? (
-            <>
-              {msStep('restDurationMs', t('ui.workouts.phase.rest'), 5, 0, t('ui.settings.betweenSets'))}
-              {countStep('setsCount', t('ui.quick.sets'))}
-              {countStep('cyclesCount', t('ui.editor.cycles'))}
-              {b.cyclesCount > 1 ? msStep('cycleRestDurationMs', t('ui.workouts.phase.rest'), 15, 0, t('ui.editor.betweenCycles')) : null}
-            </>
-          ) : null}
+
+          <GroupBlock _index={1} style={{ gap: 10 }}>
+            <View style={{ gap: 10 }}>
+              {msTile('workDurationMs', interval ? t('ui.workouts.phase.work') : t('ui.quick.duration'), interval ? 5 : 60, 5)}
+              {interval ? msTile('restDurationMs', t('ui.workouts.phase.rest'), 5, 0) : null}
+              {interval
+                ? mainLine(
+                    t('ui.quick.sets'),
+                    <Stepper
+                      value={b.setsCount}
+                      min={1}
+                      max={99}
+                      onChange={(v) => onUpdate(b.id, { setsCount: v })}
+                      label={t('ui.quick.sets')}
+                      entry={{ kind: 'integer' }}
+                    />,
+                  )
+                : null}
+            </View>
+            {interval ? (
+              // How the block's total comes out of the three numbers above.
+              <Txt variant="footnote" tone="secondary" num style={{ textAlign: 'center' }}>
+                {`${b.setsCount} × (${f.mmss(b.workDurationMs / 1000)} + ${f.mmss(b.restDurationMs / 1000)})${b.cyclesCount > 1 ? ` × ${b.cyclesCount}` : ''} · ${f.mmss(calculateBlocksTotalDurationMs([b]) / 1000)}`}
+              </Txt>
+            ) : null}
+          </GroupBlock>
+
           {b.blockMode === 'CIRCUIT' ? (
             <GroupBlock _index={1} style={{ paddingVertical: 10 }}>
               <Txt variant="footnote" tone="secondary" style={{ marginBottom: 6 }}>
                 {t('ui.editor.exercises')}
               </Txt>
               {b.exercises.map((ex, k) => (
-                <View key={ex.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 }}>
-                  <Txt variant="callout" tone="tertiary" num style={{ width: 18 }}>
-                    {k + 1}
-                  </Txt>
-                  <TextInput
-                    value={ex.exerciseName}
-                    onChangeText={(v) => setExercise(k, ex, v)}
-                    accessibilityLabel={t('workouts.editor.exercisePlaceholder', { index: k + 1 })}
-                    style={{ flex: 1, color: c.text, fontSize: font.callout, paddingVertical: 6 }}
-                  />
-                  <Pencil size={14} color={c.text3} strokeWidth={2} />
-                </View>
+                <ExerciseNameRow
+                  key={ex.id}
+                  index={k}
+                  name={ex.exerciseName}
+                  label={t('workouts.editor.exercisePlaceholder', { index: k + 1 })}
+                  onChange={(v) => setExercise(k, ex, v)}
+                />
               ))}
             </GroupBlock>
           ) : null}
-          {i < count - 1 ? msStep('blockRestDurationMs', t('ui.workouts.phase.transition'), 15, 0, t('ui.editor.toNextBlock')) : null}
-          <GroupBlock _index={1} style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', paddingTop: 10 }}>
-            {i > 0 ? <Button label={t('workouts.editor.moveUp')} kind="tonal" size="sm" onPress={() => onMove(b.id, -1)} /> : null}
-            {i < count - 1 ? <Button label={t('workouts.editor.moveDown')} kind="tonal" size="sm" onPress={() => onMove(b.id, 1)} /> : null}
-            <Button label={t('common.duplicate')} kind="tonal" size="sm" icon={Copy} onPress={() => onDuplicate(b.id)} />
-            {count > 1 ? <Button label={t('ui.editor.remove')} kind="danger" size="sm" icon={Trash2} onPress={() => onRemove(b.id)} /> : null}
+
+          <GroupBlock _index={1} style={{ paddingVertical: 0, paddingHorizontal: 0 }}>
+            <Pressable
+              onPress={() => setMoreOpen((v) => !v)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: moreOpen }}
+              accessibilityLabel={`${t('ui.editor.moreOptions')}: ${moreSummary}`}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, opacity: pressed ? 0.6 : 1 })}
+            >
+              <SlidersHorizontal size={17} color={c.text2} strokeWidth={2} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Txt variant="callout">{t('ui.editor.moreOptions')}</Txt>
+                {!moreOpen ? (
+                  <Txt variant="footnote" tone="secondary">
+                    {moreSummary}
+                  </Txt>
+                ) : null}
+              </View>
+              {moreOpen ? <ChevronUp size={18} color={c.text3} strokeWidth={2} /> : <ChevronDown size={18} color={c.text3} strokeWidth={2} />}
+            </Pressable>
+          </GroupBlock>
+          {moreOpen ? (
+            <>
+              {msStep('prepDurationMs', t('ui.workouts.phase.prep'), 5)}
+              {interval ? (
+                <Row
+                  _index={1}
+                  title={t('ui.editor.cycles')}
+                  sub={t('ui.editor.cyclesHint')}
+                  right={
+                    <Stepper
+                      value={b.cyclesCount}
+                      min={1}
+                      max={99}
+                      onChange={(v) => onUpdate(b.id, { cyclesCount: v })}
+                      label={t('ui.editor.cycles')}
+                      entry={{ kind: 'integer' }}
+                    />
+                  }
+                />
+              ) : null}
+              {interval && b.cyclesCount > 1 ? msStep('cycleRestDurationMs', t('ui.workouts.phase.rest'), 15, 0, t('ui.editor.betweenCycles')) : null}
+              {!isLast ? msStep('blockRestDurationMs', t('ui.workouts.phase.transition'), 15, 0, t('ui.editor.toNextBlock')) : null}
+            </>
+          ) : null}
+
+          <GroupBlock _index={1} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }}>
+            <View style={{ flexDirection: 'row', gap: 6, flex: 1 }}>
+              {i > 0 ? <BlockAction icon={ChevronUp} label={t('workouts.editor.moveUp')} onPress={() => onMove(b.id, -1)} /> : null}
+              {!isLast ? <BlockAction icon={ChevronDown} label={t('workouts.editor.moveDown')} onPress={() => onMove(b.id, 1)} /> : null}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <BlockAction icon={Copy} label={t('common.duplicate')} showLabel onPress={() => onDuplicate(b.id)} />
+              {count > 1 ? <BlockAction icon={Trash2} label={t('ui.editor.remove')} showLabel danger onPress={() => onRemove(b.id)} /> : null}
+            </View>
           </GroupBlock>
         </>
       ) : null}

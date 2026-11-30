@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "HydroTempo",
+    "name": "Pingo",
     "slug": "hydrotempo",
     "version": "1.0.0",
     "orientation": "default",
@@ -30,6 +30,10 @@
         "RECEIVE_BOOT_COMPLETED",
         "USE_EXACT_ALARM"
       ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
@@ -55,7 +59,9 @@
       [
         "expo-audio",
         {
-          "enableBackgroundPlayback": true
+          "enableBackgroundPlayback": true,
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       [
@@ -75,8 +81,8 @@
           "widgets": [
             {
               "name": "HydroWidget",
-              "displayName": "HydroTempo",
-              "description": "Água de hoje e o próximo lembrete.",
+              "displayName": "Pingo",
+              "description": "Água de hoje, quanto falta, o próximo lembrete e a sequência.",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
@@ -90,15 +96,35 @@
                 "minHeight": 110,
                 "targetCellWidth": 2,
                 "targetCellHeight": 2,
-                "resizeMode": "horizontal",
+                "resizeMode": "both",
                 "initialLayout": "./src/features/home-screen-widget/HydroWidget.android.tsx"
+              }
+            },
+            {
+              "name": "HydroWidgetCompact",
+              "displayName": "Pingo · compacto",
+              "description": "Anel com a água de hoje.",
+              "ios": null,
+              "android": {
+                "minWidth": 40,
+                "minHeight": 40,
+                "targetCellWidth": 1,
+                "targetCellHeight": 1,
+                "resizeMode": "none",
+                "initialLayout": "./src/features/home-screen-widget/HydroWidgetCompact.android.tsx"
               }
             }
           ]
         }
       ],
       "./plugins/withHighRefreshRate",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false,

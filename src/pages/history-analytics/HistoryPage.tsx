@@ -1,4 +1,6 @@
-import { Check, ChevronLeft, ChevronRight, Droplet, Moon, MoreHorizontal, Plus, Timer, Trash2 } from '@/shared/ui/icons';
+import { Brain, Check, ChevronLeft, ChevronRight, Droplet, Moon, MoreHorizontal, Plus, Timer, Trash2 } from '@/shared/ui/icons';
+import { router } from 'expo-router';
+import { getFocusMonthDays } from '@/entities/focus';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -57,6 +59,9 @@ export function HistoryPage() {
       return getSessionsForDate(selected);
     });
   }, [selected, dataRevision]);
+  // Focus days for the calendar dot and the day's record row.
+  const focusMonth = useMemo(() => readAt(dataRevision, () => getFocusMonthDays(ym.y, ym.m)), [ym, dataRevision]);
+  const focusDay = focusMonth?.get(selected) ?? null;
   const daySummary = month.get(selected);
 
   const isCurrentMonth = ym.y === today.getFullYear() && ym.m === today.getMonth();
@@ -274,10 +279,15 @@ export function HistoryPage() {
                     <View
                       style={{
                         height: 6,
+                        flexDirection: 'row',
+                        gap: 3,
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
+                      {!future && focusMonth?.get(key)?.completed ? (
+                        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.focus }} />
+                      ) : null}
                       {future ? null : st === 'MET' ? (
                         <View
                           style={{
@@ -360,6 +370,12 @@ export function HistoryPage() {
                 <Moon size={12} color={c.text2} strokeWidth={2} />
                 <Txt variant="caption" tone="secondary">
                   {t('ui.history.rest')}
+                </Txt>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.focus }} />
+                <Txt variant="caption" tone="secondary">
+                  {t('ui.focus.calendarLegend')}
                 </Txt>
               </View>
             </View>
@@ -480,6 +496,16 @@ export function HistoryPage() {
                     right={<IconButton icon={MoreHorizontal} label={t('ui.history.sessionActions')} onPress={() => setSheet({ session: s })} />}
                   />
                 ))}
+                {focusDay ? (
+                  <Row
+                    icon={Brain}
+                    title={t('ui.focus.title')}
+                    sub={t('ui.focus.dayFocus', { count: focusDay.completed, min: Math.round(focusDay.focusMs / 60_000) })}
+                    chevron
+                    onPress={() => router.push('/focus/history')}
+                    testID="history-day-focus"
+                  />
+                ) : null}
                 <Row
                   icon={Droplet}
                   title={t('ui.history.waterEntries', {

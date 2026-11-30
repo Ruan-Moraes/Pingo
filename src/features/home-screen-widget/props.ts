@@ -21,6 +21,16 @@ export interface HydroWidgetProps {
   goalMet: boolean;
   waterLightHex: string;
   waterDarkHex: string;
+  /** "1,25 L" — today's water, the headline number. */
+  consumedLabel: string;
+  /** "de 2 L" */
+  goalLabel: string;
+  /** "Faltam 750 ml", or the goal-reached message. */
+  remainingLabel: string;
+  /** "🔔 14:30", or a short reminder status ("🔕 Pausados"); empty when the goal is met. */
+  reminderLine: string;
+  /** "🔥 4 dias", short form for small widgets; empty when there is no streak. */
+  streakShortLabel: string;
 }
 
 export interface HydroWidgetLabels {
@@ -33,6 +43,16 @@ export interface HydroWidgetLabels {
   noMoreToday: string;
   /** Receives the streak length; return '' for 0. */
   streak: (days: number) => string;
+  /** "Faltam 750 ml" */
+  remaining: (volume: string) => string;
+  /** "de 2 L" */
+  ofGoal: (goal: string) => string;
+  /** Short statuses for the reminder line of the widgets. */
+  pausedShort: string;
+  offShort: string;
+  noMoreTodayShort: string;
+  /** Short streak ("🔥 4 dias"); return '' for 0. */
+  streakShort: (days: number) => string;
 }
 
 export interface HydroWidgetState {
@@ -69,11 +89,25 @@ export function buildHydroWidgetProps(
   const goalMet = state.consumedMl >= goal;
 
   let nextLabel: string;
-  if (goalMet) nextLabel = labels.goalMet;
-  else if (!state.remindersEnabled) nextLabel = labels.off;
-  else if (state.remindersPaused) nextLabel = labels.paused;
-  else if (nextReminderAt) nextLabel = labels.nextReminder(timeLabel(nextReminderAt, state.locale));
-  else nextLabel = labels.noMoreToday;
+  let reminderLine: string;
+  if (goalMet) {
+    nextLabel = labels.goalMet;
+    reminderLine = '';
+  } else if (!state.remindersEnabled) {
+    nextLabel = labels.off;
+    reminderLine = `🔕 ${labels.offShort}`;
+  } else if (state.remindersPaused) {
+    nextLabel = labels.paused;
+    reminderLine = `🔕 ${labels.pausedShort}`;
+  } else if (nextReminderAt) {
+    const time = timeLabel(nextReminderAt, state.locale);
+    nextLabel = labels.nextReminder(time);
+    reminderLine = `🔔 ${time}`;
+  } else {
+    nextLabel = labels.noMoreToday;
+    reminderLine = `🔕 ${labels.noMoreTodayShort}`;
+  }
+  const remainingMl = Math.max(0, goal - Math.max(0, state.consumedMl));
 
   return {
     progress: Math.min(1, ratio),
@@ -85,6 +119,11 @@ export function buildHydroWidgetProps(
     goalMet,
     waterLightHex: state.waterLightHex,
     waterDarkHex: state.waterDarkHex,
+    consumedLabel: vol(Math.max(0, state.consumedMl), state.volumeUnit, state.locale),
+    goalLabel: labels.ofGoal(vol(goal, state.volumeUnit, state.locale)),
+    remainingLabel: goalMet ? labels.goalMet : labels.remaining(vol(remainingMl, state.volumeUnit, state.locale)),
+    reminderLine,
+    streakShortLabel: labels.streakShort(state.streakDays),
   };
 }
 

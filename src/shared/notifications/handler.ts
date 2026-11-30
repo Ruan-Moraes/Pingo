@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { HYDRATION_ID_PREFIX, WORKOUT_ONGOING_ID } from './channels';
+import { FEEDBACK_ID_PREFIX, FOCUS_ID_PREFIX, HYDRATION_ID_PREFIX, WORKOUT_ONGOING_ID } from './channels';
 
 /**
  * What the workout player is doing while it is on screen. The foreground handler reads it to keep
@@ -13,6 +13,13 @@ export function setWorkoutForeground(phase: string | null, suppressDuringWork = 
   suppressHydrationDuringWork = suppressDuringWork;
 }
 
+/** True while a focus phase runs with "mute water reminders during focus" on (Focus module). */
+let focusQuiet = false;
+
+export function setFocusForeground(quiet: boolean): void {
+  focusQuiet = quiet;
+}
+
 export interface ForegroundPresentation {
   banner: boolean;
   list: boolean;
@@ -23,7 +30,11 @@ export interface ForegroundPresentation {
 export function foregroundPresentationFor(identifier: string): ForegroundPresentation {
   // The sticky workout row belongs in the shade, but must never pop over the player.
   if (identifier === WORKOUT_ONGOING_ID) return { banner: false, list: true, sound: false };
-  if (identifier.startsWith(HYDRATION_ID_PREFIX) && suppressHydrationDuringWork) {
+  // The focus screen plays its own cue when a phase ends; the scheduled alert is only for the background.
+  if (identifier.startsWith(FOCUS_ID_PREFIX)) return { banner: false, list: false, sound: false };
+  const water = identifier.startsWith(HYDRATION_ID_PREFIX) || identifier.startsWith(FEEDBACK_ID_PREFIX);
+  if (water && focusQuiet) return { banner: false, list: true, sound: false };
+  if (water && suppressHydrationDuringWork) {
     if (foregroundWorkoutPhase === 'PREP' || foregroundWorkoutPhase === 'WORK') {
       return { banner: false, list: true, sound: false };
     }

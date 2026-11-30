@@ -1,4 +1,4 @@
-export { syncHydroWidget } from './sync';
+export { redrawHydroWidgets, syncHydroWidget } from './sync';
 export {
   buildHydroWidgetProps,
   buildHydroWidgetTimeline,

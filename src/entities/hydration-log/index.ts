@@ -1,4 +1,5 @@
 import { getDb, type SqlDatabasePort } from '@/shared/db/client';
+import { MAX_NOTIFICATION_CONTAINERS } from '@/shared/db/schema';
 import { generateId } from '@/shared/lib/id';
 import { toCalendarDateKey } from '@/shared/lib/logicalDate';
 import {
@@ -35,6 +36,23 @@ export interface HydrationContainer {
   hydrationFactor: number;
   isWorkoutDefault: boolean;
   sortOrder: number;
+  /** Offered as a quick-log button on water reminders (at most `MAX_NOTIFICATION_CONTAINERS`). */
+  showInNotifications: boolean;
+}
+
+export { MAX_NOTIFICATION_CONTAINERS };
+
+/** The cups a reminder offers as buttons, in the quick-log order. */
+export function pickNotificationContainers<T extends Pick<HydrationContainer, 'showInNotifications'>>(containers: T[]): T[] {
+  return containers.filter((c) => c.showInNotifications).slice(0, MAX_NOTIFICATION_CONTAINERS);
+}
+
+/** Whether `id` may be switched on as a notification cup without going over the limit. */
+export function canShowInNotifications(
+  containers: Pick<HydrationContainer, 'id' | 'showInNotifications'>[],
+  id: string | undefined,
+): boolean {
+  return containers.filter((c) => c.showInNotifications && c.id !== id).length < MAX_NOTIFICATION_CONTAINERS;
 }
 
 export interface HydrationLog {
@@ -85,6 +103,7 @@ export function getActiveContainers(db: SqlDatabasePort = getDb()): HydrationCon
     hydrationFactor: Number(r.hydration_factor ?? 1.0),
     isWorkoutDefault: Boolean(r.is_workout_default),
     sortOrder: Number(r.sort_order ?? 0),
+    showInNotifications: Boolean(r.show_in_notifications),
   }));
 }
 
@@ -97,6 +116,8 @@ export function upsertContainer(
     value: number;
     unit: VolumeUnit;
     isWorkoutDefault?: boolean;
+    /** Left unchanged when omitted; switching on past the limit is ignored. */
+    showInNotifications?: boolean;
   },
   db: SqlDatabasePort = getDb(),
 ): HydrationContainer {
@@ -110,6 +131,10 @@ export function upsertContainer(
     if (input.isWorkoutDefault) {
       db.runSync('UPDATE hydration_containers SET is_workout_default = 0;');
     }
+    const showInNotifications =
+      input.showInNotifications === undefined
+        ? undefined
+        : input.showInNotifications && canShowInNotifications(getActiveContainers(db), input.id);
 
     if (input.id) {
       db.runSync(
@@ -127,6 +152,12 @@ export function upsertContainer(
           input.id,
         ],
       );
+      if (showInNotifications !== undefined) {
+        db.runSync('UPDATE hydration_containers SET show_in_notifications = ? WHERE id = ?;', [
+          showInNotifications ? 1 : 0,
+          input.id,
+        ]);
+      }
       const updated = getActiveContainers(db).find((c) => c.id === input.id);
       if (updated) return updated;
     }
@@ -139,8 +170,8 @@ export function upsertContainer(
 
     db.runSync(
       `INSERT INTO hydration_containers
-       (id, name, icon_key, color_hex, capacity_ml, original_value, original_unit, is_workout_default, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+       (id, name, icon_key, color_hex, capacity_ml, original_value, original_unit, is_workout_default, sort_order, show_in_notifications)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       [
         id,
         cleanName,
@@ -151,6 +182,7 @@ export function upsertContainer(
         input.unit,
         input.isWorkoutDefault ? 1 : 0,
         nextOrder,
+        showInNotifications ? 1 : 0,
       ],
     );
 

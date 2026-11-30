@@ -7,7 +7,7 @@ import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { ReminderStrategy } from '@/entities/app-settings';
 import { computeHydrationReminderTimestamps, sendTestHydrationNotification } from '@/features/schedule-hydration-reminders';
-import { parseTimeHmToMinutes } from '@/shared/lib/logicalDate';
+import { BEDTIME_CUTOFF_OPTIONS, getDrinkingWindowEndMinute, parseTimeHmToMinutes } from '@/shared/lib/logicalDate';
 import { useFormat } from '@/shared/lib/useFormat';
 import { font, radius } from '@/shared/theme/scale';
 import { useTheme } from '@/shared/theme/ThemeContext';
@@ -63,6 +63,12 @@ export function HydrationSettingsPage() {
     return [nextReminderAt, ...computed.filter((d) => d.getTime() > nextReminderAt.getTime() + 10 * 60_000)];
   }, [off, profile, settings, h.remainingMl, h.goalMet, containers, nextReminderAt]);
 
+  const cutoffOn = settings.bedtimeCutoffMin > 0;
+  // Last minute water is suggested: the cutoff when on, bedtime otherwise.
+  const drinkEndMin = cutoffOn
+    ? getDrinkingWindowEndMinute(profile.wakeTimeMin, profile.sleepTimeMin, settings.bedtimeCutoffMin)
+    : profile.sleepTimeMin;
+
   const quiet = settings.quietHours[0] ?? null;
   const setQuiet = (startMin: number, endMin: number) =>
     void saveSettings({
@@ -84,7 +90,7 @@ export function HydrationSettingsPage() {
                 ? t('ui.settings.remindersOffSub')
                 : t('ui.settings.untilSleep', {
                     strategy: t(`ui.reminders.strategy.${settings.reminderStrategy}`),
-                    time: hm(profile.sleepTimeMin),
+                    time: hm(drinkEndMin),
                   })}
             </Txt>
           </View>
@@ -145,7 +151,7 @@ export function HydrationSettingsPage() {
                   times={settings.reminderCustomTimes}
                   onChange={(next) => void saveSettings({ reminderCustomTimes: next })}
                   wakeMin={profile.wakeTimeMin}
-                  sleepMin={profile.sleepTimeMin}
+                  sleepMin={drinkEndMin}
                 />
               ) : (
                 <Block
@@ -173,6 +179,24 @@ export function HydrationSettingsPage() {
                 sub={t('ui.settings.onGoalSub')}
                 right={<Toggle value={settings.stopWhenGoalMet} label={t('ui.settings.onGoal')} onChange={(v) => void saveSettings({ stopWhenGoalMet: v })} />}
               />
+              <Block
+                title={t('ui.settings.beforeBed')}
+                sub={
+                  cutoffOn
+                    ? t('ui.settings.beforeBedOn', { time: hm(drinkEndMin), sleep: hm(profile.sleepTimeMin) })
+                    : t('ui.settings.beforeBedOff')
+                }
+              >
+                <Segmented
+                  options={BEDTIME_CUTOFF_OPTIONS.map((v) => ({
+                    value: v,
+                    label: v === 0 ? t('ui.settings.beforeBedNone') : t('ui.settings.beforeBedHours', { count: v / 60 }),
+                  }))}
+                  value={(BEDTIME_CUTOFF_OPTIONS as readonly number[]).includes(settings.bedtimeCutoffMin) ? settings.bedtimeCutoffMin : -1}
+                  onChange={(v) => void saveSettings({ bedtimeCutoffMin: v })}
+                  testIDPrefix="bedtime-cutoff"
+                />
+              </Block>
               <Row
                 title={t('ui.settings.duringWorkouts')}
                 sub={t('ui.settings.duringWorkoutsSub')}
@@ -225,6 +249,7 @@ export function HydrationSettingsPage() {
                           max={1425}
                           format={hm}
                           label={k === 'start' ? t('ui.settings.from') : t('ui.settings.to')}
+                          entry={{ kind: 'clock' }}
                           onChange={(v) => (k === 'start' ? setQuiet(v, e) : setQuiet(s, v))}
                         />
                       </View>
@@ -311,6 +336,7 @@ export function HydrationSettingsPage() {
                 onChange={(v) => void saveSettings({ sweatRateMlPerHour: v })}
                 format={(v) => `${v} ml/h`}
                 label={t('ui.settings.sweat')}
+                entry={{ kind: 'integer', suffix: 'ml/h' }}
               />
             </View>
           </Block>

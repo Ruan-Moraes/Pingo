@@ -102,4 +102,8 @@ export const KV_KEYS = {
   UI_HINTS: 'hydrotempo.ui_hints.v1',
   /** Signature of each `hid_*` reminder last scheduled, to reschedule only what changed. */
   HYDRATION_SCHEDULE: 'hydrotempo.hydration_schedule.v1',
+  /** The running focus (Pomodoro) cycle, so it survives the app being killed. */
+  ACTIVE_FOCUS_CHECKPOINT: 'hydrotempo.active_focus_checkpoint.v1',
+  /** Task picked for the next focus session. */
+  FOCUS_SELECTED_TASK: 'hydrotempo.focus_selected_task.v1',
 } as const;

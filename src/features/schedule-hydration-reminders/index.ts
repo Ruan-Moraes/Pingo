@@ -1,9 +1,12 @@
 import * as Notifications from 'expo-notifications';
 import { getAppSettings, type AppSettings } from '@/entities/app-settings';
+import { Platform } from 'react-native';
 import {
   addHydrationLog,
   getActiveContainers,
   getHydrationProgressForDate,
+  MAX_NOTIFICATION_CONTAINERS,
+  pickNotificationContainers,
   type DailyHydrationProgress,
   type HydrationContainer,
 } from '@/entities/hydration-log';
@@ -11,21 +14,29 @@ import { getUserProfile, type UserProfile } from '@/entities/user-profile';
 import { i18n, resolveEffectiveLocale } from '@/shared/i18n';
 import {
   getAwakeDurationMinutes,
+  getDrinkingWindowEndMinute,
   getLogicalDateKey,
+  isInBedtimeCutoff,
   isMinuteWithinWindow,
   parseTimeHmToMinutes,
 } from '@/shared/lib/logicalDate';
+import { formatDate } from '@/shared/lib/dateFormat';
 import { KV_KEYS, kvStore } from '@/shared/lib/kvStore';
-import { formatVolume } from '@/shared/lib/units';
+import { formatVolume, formatVolumeSmart } from '@/shared/lib/units';
 import {
   androidChannel,
   CHANNEL_HYDRATION,
+  CHANNEL_HYDRATION_FEEDBACK,
   claimNotificationResponse,
   ensureNotificationChannels,
+  FEEDBACK_ID_PREFIX,
+  FOCUS_ID_PREFIX,
   HYDRATION_CATEGORY_ID,
   HYDRATION_ID_PREFIX,
   installNotificationHandler,
+  notificationContentData,
   notificationResponseKey,
+  releaseNotificationResponse,
   WORKOUT_ID_PREFIX,
   type NotificationKind,
 } from '@/shared/notifications';
@@ -47,7 +58,8 @@ export interface ReminderPlannerInput {
     | 'reminderActiveDaysMask'
     | 'quietHours'
     | 'stopWhenGoalMet'
-  >;
+  > &
+    Partial<Pick<AppSettings, 'bedtimeCutoffMin'>>;
   todayRemainingMl: number;
   todayGoalMet: boolean;
   defaultCupMl: number;
@@ -80,8 +92,15 @@ export function computeHydrationReminderTimestamps(
     input.profile.dayRolloverMode,
   );
 
-  const wakeStartMin = (input.profile.wakeTimeMin + 25) % 1440;
-  const sleepStopMin = (input.profile.sleepTimeMin - 30 + 1440) % 1440;
+  const { wakeTimeMin, sleepTimeMin } = input.profile;
+  const cutoffMin = input.settings.bedtimeCutoffMin ?? 0;
+  const wakeStartMin = (wakeTimeMin + 25) % 1440;
+  // With a bedtime cutoff the last reminder lands ~20 min before it, so it never shares the minute of the
+  // "stop drinking now" notice; without one, reminders end 30 min before sleep as before.
+  const sleepStopMin =
+    cutoffMin > 0
+      ? (getDrinkingWindowEndMinute(wakeTimeMin, sleepTimeMin, cutoffMin) - 20 + 1440) % 1440
+      : (sleepTimeMin - 30 + 1440) % 1440;
   const awakeSpanMin = Math.max(120, getAwakeDurationMinutes(wakeStartMin, sleepStopMin));
 
   // Adaptive spacing for today vs upcoming days
@@ -166,6 +185,8 @@ export function computeHydrationReminderTimestamps(
       ) {
         continue;
       }
+      // Custom times too: no water is suggested between the bedtime cutoff and wake-up.
+      if (isInBedtimeCutoff(minOfDay, wakeTimeMin, sleepTimeMin, cutoffMin)) continue;
 
       // Check Quiet Hours ranges
       const inQuietHours = input.settings.quietHours.some((qh) =>
@@ -199,31 +220,206 @@ export function computeHydrationReminderTimestamps(
   return scheduled.slice(0, MAX_HYDRATION_NOTIFICATION_SLOTS);
 }
 
+/** How many days ahead the "stop drinking now" notice is kept scheduled (it is re-planned every reconcile). */
+const BEDTIME_NOTICE_DAYS = 2;
+
+/**
+ * When the "stop drinking now, bedtime is near" notice fires: at `sleep − cutoff` on the next days, under the
+ * same rules as reminders (enabled, not paused, active day, not in quiet hours, not on a day whose goal is met
+ * with "stop when goal met"). Empty when there is no cutoff.
+ */
+export function computeBedtimeNoticeTimestamps(input: ReminderPlannerInput): Date[] {
+  const cutoffMin = input.settings.bedtimeCutoffMin ?? 0;
+  if (!input.settings.remindersEnabled || cutoffMin <= 0) return [];
+  const { wakeTimeMin, sleepTimeMin, dayRolloverMode } = input.profile;
+  const pausedUntilMs = input.settings.remindersPausedUntil
+    ? new Date(input.settings.remindersPausedUntil).getTime()
+    : 0;
+  const earliestMs = Math.max(
+    input.now.getTime() + 60_000,
+    Number.isFinite(pausedUntilMs) ? pausedUntilMs : 0,
+    input.suppressUntilEpochMs ?? 0,
+  );
+  const endMin = getDrinkingWindowEndMinute(wakeTimeMin, sleepTimeMin, cutoffMin);
+  const todayLogical = getLogicalDateKey(input.now, wakeTimeMin, sleepTimeMin, dayRolloverMode);
+  const out: Date[] = [];
+  for (let dayOffset = 0; dayOffset <= BEDTIME_NOTICE_DAYS && out.length < BEDTIME_NOTICE_DAYS; dayOffset++) {
+    const at = new Date(
+      input.now.getFullYear(),
+      input.now.getMonth(),
+      input.now.getDate() + dayOffset,
+      Math.floor(endMin / 60),
+      endMin % 60,
+      0,
+      0,
+    );
+    if (at.getTime() < earliestMs) continue;
+    if ((input.settings.reminderActiveDaysMask & (1 << at.getDay())) === 0) continue;
+    const quiet = input.settings.quietHours.some((qh) =>
+      isMinuteWithinWindow(endMin, parseTimeHmToMinutes(qh.startHm), parseTimeHmToMinutes(qh.endHm)),
+    );
+    if (quiet) continue;
+    if (
+      input.settings.stopWhenGoalMet &&
+      input.todayGoalMet &&
+      getLogicalDateKey(at, wakeTimeMin, sleepTimeMin, dayRolloverMode) === todayLogical
+    ) {
+      continue;
+    }
+    out.push(at);
+  }
+  return out;
+}
+
+/** Id of the bedtime notice; shares the `hid_` prefix so the hydration reconcile owns it. */
+export function bedtimeNoticeId(date: Date): string {
+  return hydrationReminderId(date).replace(HYDRATION_ID_PREFIX, `${HYDRATION_ID_PREFIX}bed_`);
+}
+
+/** True when `date` falls between the bedtime cutoff and wake-up (no water should be suggested). */
+export function isWaterDiscouragedAt(
+  date: Date,
+  profile: Pick<UserProfile, 'wakeTimeMin' | 'sleepTimeMin'>,
+  settings: Pick<AppSettings, 'bedtimeCutoffMin'>,
+): boolean {
+  return isInBedtimeCutoff(
+    date.getHours() * 60 + date.getMinutes(),
+    profile.wakeTimeMin,
+    profile.sleepTimeMin,
+    settings.bedtimeCutoffMin,
+  );
+}
+
 // ============================================================================
 // Native OS Scheduling & Interactive Notification Handlers
 // ============================================================================
 
 export type NotificationResponseOutcome =
   | { type: 'water_logged'; ml: number }
+  /** A cup button was tapped but nothing was saved; the tap can be retried. */
+  | { type: 'log_failed' }
   | { type: 'snoozed' }
   | { type: 'open'; kind: NotificationKind }
   | { type: 'ignored' };
 
+/** A quick-log button as carried by a reminder: enough to log it even if the cup was deleted since. */
+export interface NotificationCup {
+  id: string | null;
+  ml: number;
+  name: string;
+}
+
 type HydrationNotificationData = {
   kind?: NotificationKind;
+  cups?: NotificationCup[];
+  // Reminders scheduled by older builds (two fixed buttons).
   cup1Ml?: number;
   cup2Ml?: number;
   cup1Id?: string | null;
   cup2Id?: string | null;
 };
 
+/** One action per notification cup, in order. `DRINK_CUP_1/2` keep the ids older reminders used. */
+export const DRINK_ACTION_IDS = ['DRINK_CUP_1', 'DRINK_CUP_2', 'DRINK_CUP_3'] as const;
+export const SNOOZE_ACTION_ID = 'SNOOZE_30M';
+/** The one confirmation (or error) left in the tray after a button tap; each new one replaces it. */
+export const WATER_FEEDBACK_ID = `${FEEDBACK_ID_PREFIX}status`;
+
 /** Translated Android channel names; re-run after a language change to rename them. */
 export function syncNotificationChannels(): Promise<void> {
   return ensureNotificationChannels({
     hydration: i18n.t('notifications.channels.hydration'),
+    hydrationFeedback: i18n.t('notifications.channels.hydrationFeedback'),
     workoutAlerts: i18n.t('notifications.channels.workoutAlerts'),
     workoutOngoing: i18n.t('notifications.channels.workoutOngoing'),
+    focusAlerts: i18n.t('notifications.channels.focusAlerts'),
   });
+}
+
+/** The cup behind a button, from the reminder's own payload (or the two fixed cups of older reminders). */
+export function cupForAction(data: HydrationNotificationData, actionId: string): NotificationCup | null {
+  const index = (DRINK_ACTION_IDS as readonly string[]).indexOf(actionId);
+  if (index < 0) return null;
+  if (Array.isArray(data.cups)) {
+    const cup = data.cups[index];
+    return cup && Number(cup.ml) > 0 ? { id: cup.id ?? null, ml: Number(cup.ml), name: String(cup.name ?? '') } : null;
+  }
+  if (index === 0) return { id: data.cup1Id ?? null, ml: Number(data.cup1Ml ?? 250), name: '' };
+  if (index === 1) return { id: data.cup2Id ?? null, ml: Number(data.cup2Ml ?? 500), name: '' };
+  return null;
+}
+
+/**
+ * Saves a cup tapped on a notification, like a quick log in the app: the cup as it is now (volume, unit,
+ * drink) when it still exists, otherwise the volume the reminder carried. Throws if SQLite fails.
+ */
+function logNotificationCup(cup: NotificationCup): { ml: number; logicalDate: string } {
+  const profile = getUserProfile();
+  const settings = getAppSettings();
+  const logicalDate = getLogicalDateKey(new Date(), profile.wakeTimeMin, profile.sleepTimeMin, profile.dayRolloverMode);
+  const container = cup.id ? getActiveContainers().find((c) => c.id === cup.id) : undefined;
+  const log = addHydrationLog({
+    logicalDate,
+    value: container ? container.originalValue : cup.ml,
+    unit: container ? container.originalUnit : 'ml',
+    containerId: container?.id ?? null,
+    containerNameSnapshot: container?.name ?? (cup.name || null),
+    beverageType: container && settings.beverageTypesEnabled ? container.defaultBeverageType : 'WATER',
+    source: 'NOTIFICATION_ACTION',
+  });
+  return { ml: log.volumeMl, logicalDate };
+}
+
+export interface WaterFeedbackText {
+  title: string;
+  body: string;
+}
+
+/** Confirmation shown after a button tap: what was logged and where the day stands now. */
+export function buildWaterLoggedFeedback(input: {
+  ml: number;
+  progress: Pick<DailyHydrationProgress, 'consumedEffectiveMl' | 'totalGoalMl' | 'remainingMl' | 'percentage' | 'goalMet'>;
+  volumeUnit: AppSettings['volumeUnit'];
+  locale: string;
+}): WaterFeedbackText {
+  const v = (ml: number) => formatVolumeSmart(ml, input.volumeUnit, input.locale);
+  const { progress } = input;
+  return {
+    title: i18n.t('hydration.reminders.loggedTitle', { amount: v(input.ml) }),
+    body: progress.goalMet
+      ? i18n.t('hydration.reminders.loggedBodyGoalMet', { consumed: v(progress.consumedEffectiveMl), goal: v(progress.totalGoalMl) })
+      : i18n.t('hydration.reminders.loggedBody', {
+          consumed: v(progress.consumedEffectiveMl),
+          goal: v(progress.totalGoalMl),
+          pct: Math.round(progress.percentage),
+          left: v(progress.remainingMl),
+        }),
+  };
+}
+
+async function presentWaterFeedback(result: { ok: true; ml: number; logicalDate: string } | { ok: false }): Promise<void> {
+  try {
+    let text: WaterFeedbackText;
+    if (result.ok) {
+      const settings = getAppSettings();
+      text = buildWaterLoggedFeedback({
+        ml: result.ml,
+        progress: getHydrationProgressForDate(result.logicalDate),
+        volumeUnit: settings.volumeUnit,
+        locale: resolveEffectiveLocale(settings.localeMode),
+      });
+    } else {
+      text = { title: i18n.t('hydration.reminders.logFailedTitle'), body: i18n.t('hydration.reminders.logFailedBody') };
+    }
+    await Notifications.scheduleNotificationAsync({
+      identifier: WATER_FEEDBACK_ID,
+      content: { ...text, sound: false, data: { kind: 'hydration_reminder' } },
+      // Quiet channel for confirmations (shade only); an error uses the reminders channel so it is noticed.
+      trigger: Platform.OS === 'android' ? { channelId: result.ok ? CHANNEL_HYDRATION_FEEDBACK : CHANNEL_HYDRATION } : null,
+    });
+  } catch {
+    // Feedback is best-effort: the log itself is already saved (or reported by the caller).
+  }
 }
 
 /**
@@ -233,43 +429,43 @@ export function syncNotificationChannels(): Promise<void> {
 export async function handleNotificationResponse(
   response: Notifications.NotificationResponse,
 ): Promise<NotificationResponseOutcome> {
-  if (!claimNotificationResponse(notificationResponseKey(response))) return { type: 'ignored' };
+  const key = notificationResponseKey(response);
+  if (!claimNotificationResponse(key)) return { type: 'ignored' };
 
   const actionId = response.actionIdentifier;
   const requestId = response.notification.request.identifier;
-  const data = (response.notification.request.content.data ?? {}) as HydrationNotificationData;
+  const data = notificationContentData(response.notification.request.content) as HydrationNotificationData;
 
-  if (actionId === 'DRINK_CUP_1' || actionId === 'DRINK_CUP_2') {
-    const profile = getUserProfile();
-    const logicalDate = getLogicalDateKey(
-      new Date(),
-      profile.wakeTimeMin,
-      profile.sleepTimeMin,
-      profile.dayRolloverMode,
-    );
-    const first = actionId === 'DRINK_CUP_1';
-    const ml = first ? Number(data.cup1Ml ?? 250) : Number(data.cup2Ml ?? 500);
-    addHydrationLog({
-      logicalDate,
-      value: ml,
-      unit: 'ml',
-      containerId: (first ? data.cup1Id : data.cup2Id) ?? null,
-      source: 'NOTIFICATION_ACTION',
-    });
+  if ((DRINK_ACTION_IDS as readonly string[]).includes(actionId)) {
+    let logged: { ml: number; logicalDate: string };
+    try {
+      const cup = cupForAction(data, actionId);
+      if (!cup) throw new Error('No cup for this button');
+      logged = logNotificationCup(cup);
+    } catch {
+      // Nothing was saved: forget the tap so the same button can be tried again, keep the reminder, say so.
+      releaseNotificationResponse(key);
+      await presentWaterFeedback({ ok: false });
+      return { type: 'log_failed' };
+    }
     await safeDismiss(requestId);
-    return { type: 'water_logged', ml };
+    await presentWaterFeedback({ ok: true, ...logged });
+    return { type: 'water_logged', ml: logged.ml };
   }
 
-  if (actionId === 'SNOOZE_30M') {
+  if (actionId === SNOOZE_ACTION_ID) {
     await safeDismiss(requestId);
     await scheduleSingleSnoozeNotification(30);
     return { type: 'snoozed' };
   }
 
   if (actionId === Notifications.DEFAULT_ACTION_IDENTIFIER) {
-    const kind: NotificationKind = requestId.startsWith(WORKOUT_ID_PREFIX) || data.kind === 'workout'
-      ? 'workout'
-      : 'hydration_reminder';
+    const kind: NotificationKind = requestId.startsWith(FOCUS_ID_PREFIX) || data.kind === 'focus'
+      ? 'focus'
+      : requestId.startsWith(WORKOUT_ID_PREFIX) || data.kind === 'workout'
+        ? 'workout'
+        : 'hydration_reminder';
+    if (requestId === WATER_FEEDBACK_ID) await safeDismiss(requestId);
     return { type: 'open', kind };
   }
 
@@ -284,24 +480,54 @@ async function safeDismiss(identifier: string): Promise<void> {
   }
 }
 
+type OutcomeListener = (outcome: NotificationResponseOutcome) => void;
+
 let listenerSubscription: { remove(): void } | null = null;
+let appOutcomeListener: OutcomeListener | null = null;
+let pendingOutcomes: NotificationResponseOutcome[] = [];
 
 /**
- * Installs the foreground handler, the Android channels and the live response listener. Idempotent.
- * `onOutcome` lets the app layer refresh state, the widget and navigation.
+ * Subscribes to notification taps as early as possible (module scope, before the app renders), as iOS
+ * delivers button taps of a closed app to this listener. Until the app layer is ready, `whileAppNotReady`
+ * updates the reminders and widget itself and the outcome waits for `initializeNotificationRuntime`.
  */
-export function initializeNotificationRuntime(
-  onOutcome?: (outcome: NotificationResponseOutcome) => void,
-): void {
+export function installNotificationResponseListener(whileAppNotReady?: OutcomeListener): void {
   if (listenerSubscription) return;
   try {
-    installNotificationHandler();
-    void syncNotificationChannels();
     listenerSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      void handleNotificationResponse(response).then((outcome) => onOutcome?.(outcome));
+      void handleNotificationResponse(response).then((outcome) => {
+        if (outcome.type === 'ignored') return;
+        if (appOutcomeListener) {
+          appOutcomeListener(outcome);
+        } else {
+          whileAppNotReady?.(outcome);
+          pendingOutcomes = [...pendingOutcomes, outcome].slice(-5);
+        }
+      });
     });
   } catch {
     // Safe no-op in Jest
+  }
+}
+
+/**
+ * Installs the foreground handler, the Android channels and the live response listener. Idempotent.
+ * `onOutcome` lets the app layer refresh state, the widget and navigation (taps seen before it was set
+ * are replayed to it once).
+ */
+export function initializeNotificationRuntime(onOutcome?: OutcomeListener): void {
+  try {
+    installNotificationHandler();
+    void syncNotificationChannels();
+  } catch {
+    // Safe no-op in Jest
+  }
+  installNotificationResponseListener();
+  if (onOutcome) {
+    appOutcomeListener = onOutcome;
+    const queued = pendingOutcomes;
+    pendingOutcomes = [];
+    queued.forEach(onOutcome);
   }
 }
 
@@ -318,16 +544,15 @@ export async function consumeColdStartNotificationResponse(): Promise<Notificati
   }
 }
 
-/** Builds the interactive payload carried by every water reminder (the two quick-log cups). */
+/** Builds the interactive payload carried by every water reminder: the cups behind its buttons. */
 export function buildHydrationNotificationData(
-  containers: Pick<HydrationContainer, 'id' | 'capacityMl'>[],
-): Required<HydrationNotificationData> {
+  notificationCups: Pick<HydrationContainer, 'id' | 'capacityMl' | 'name'>[],
+): { kind: 'hydration_reminder'; cups: NotificationCup[] } {
   return {
     kind: 'hydration_reminder',
-    cup1Id: containers[0]?.id ?? null,
-    cup1Ml: containers[0]?.capacityMl ?? 250,
-    cup2Id: containers[1]?.id ?? null,
-    cup2Ml: containers[1]?.capacityMl ?? 500,
+    cups: notificationCups
+      .slice(0, MAX_NOTIFICATION_CONTAINERS)
+      .map((c) => ({ id: c.id, ml: c.capacityMl, name: c.name })),
   };
 }
 
@@ -345,38 +570,61 @@ export function hydrationReminderBody(slotIndex: number, remaining: string, cust
   return i18n.t(key, { remaining });
 }
 
+const VOLUME_IN_NAME = /\s*\d+(?:[.,]\d+)?\s*(?:ml|l|fl\s?oz|oz)\b\.?/gi;
+const MAX_BUTTON_NAME = 12;
+
+/**
+ * Button text: the volume first (the part that matters when the OS truncates), then the cup's name
+ * without a volume it may already contain. "Garrafa 500 ml" → "+500 ml · Garrafa".
+ */
+export function notificationCupLabel(
+  cup: Pick<HydrationContainer, 'name' | 'capacityMl' | 'originalValue' | 'originalUnit'>,
+  volumeUnit: AppSettings['volumeUnit'],
+  locale: string,
+): string {
+  const volume = `+${formatVolume(cup.capacityMl, volumeUnit, locale, cup.originalValue, cup.originalUnit)}`;
+  const name = cup.name.replace(VOLUME_IN_NAME, ' ').replace(/\s+/g, ' ').trim();
+  if (!name) return volume;
+  const short = name.length > MAX_BUTTON_NAME ? `${name.slice(0, MAX_BUTTON_NAME - 1).trimEnd()}…` : name;
+  return `${volume} · ${short}`;
+}
+
+/**
+ * The reminder's buttons: one per notification cup, then "Snooze 30 min". Android shows at most three
+ * buttons, so with three cups the snooze button is left out there (iOS lists them all).
+ */
+export function buildHydrationCategoryActions(
+  notificationCups: Pick<HydrationContainer, 'name' | 'capacityMl' | 'originalValue' | 'originalUnit'>[],
+  volumeUnit: AppSettings['volumeUnit'],
+  locale: string,
+  os: string = Platform.OS,
+): Notifications.NotificationAction[] {
+  const cups = notificationCups.slice(0, MAX_NOTIFICATION_CONTAINERS);
+  const actions: Notifications.NotificationAction[] = cups.map((cup, i) => ({
+    identifier: DRINK_ACTION_IDS[i]!,
+    buttonTitle: notificationCupLabel(cup, volumeUnit, locale),
+    options: { opensAppToForeground: false },
+  }));
+  if (os !== 'android' || actions.length < 3) {
+    actions.push({
+      identifier: SNOOZE_ACTION_ID,
+      buttonTitle: i18n.t('hydration.reminders.actionSnooze'),
+      options: { opensAppToForeground: false },
+    });
+  }
+  return actions;
+}
+
 export async function registerInteractiveHydrationCategory(
-  containers: HydrationContainer[],
+  notificationCups: HydrationContainer[],
   volumeUnit: AppSettings['volumeUnit'],
   locale: string,
 ): Promise<void> {
   try {
-    const cup1 = containers[0];
-    const cup2 = containers[1];
-    const label1 = cup1
-      ? `+${formatVolume(cup1.capacityMl, volumeUnit, locale, cup1.originalValue, cup1.originalUnit)}`
-      : '+250 ml';
-    const label2 = cup2
-      ? `+${formatVolume(cup2.capacityMl, volumeUnit, locale, cup2.originalValue, cup2.originalUnit)}`
-      : '+500 ml';
-
-    await Notifications.setNotificationCategoryAsync(HYDRATION_CATEGORY_ID, [
-      {
-        identifier: 'DRINK_CUP_1',
-        buttonTitle: label1,
-        options: { opensAppToForeground: false },
-      },
-      {
-        identifier: 'DRINK_CUP_2',
-        buttonTitle: label2,
-        options: { opensAppToForeground: false },
-      },
-      {
-        identifier: 'SNOOZE_30M',
-        buttonTitle: i18n.t('hydration.reminders.actionSnooze'),
-        options: { opensAppToForeground: false },
-      },
-    ]);
+    await Notifications.setNotificationCategoryAsync(
+      HYDRATION_CATEGORY_ID,
+      buildHydrationCategoryActions(notificationCups, volumeUnit, locale),
+    );
   } catch {
     // Safe fallback
   }
@@ -534,7 +782,7 @@ async function reconcileOnce(options: ReconcileOptions): Promise<HydrationReconc
   const progress = known?.progress ?? getHydrationProgressForDate(todayKey);
   const containers = known?.containers ?? getActiveContainers();
 
-  const dates = computeHydrationReminderTimestamps({
+  const plannerInput: ReminderPlannerInput = {
     now,
     profile,
     settings,
@@ -542,7 +790,13 @@ async function reconcileOnce(options: ReconcileOptions): Promise<HydrationReconc
     todayGoalMet: progress.goalMet,
     defaultCupMl: containers[0]?.capacityMl ?? 250,
     suppressUntilEpochMs: options.suppressUntilEpochMs,
-  });
+  };
+  const bedtimeNotices = computeBedtimeNoticeTimestamps(plannerInput);
+  // The notices share the 48 hydration slots: the farthest reminders give way.
+  const dates = computeHydrationReminderTimestamps(plannerInput).slice(
+    0,
+    MAX_HYDRATION_NOTIFICATION_SLOTS - bedtimeNotices.length,
+  );
 
   try {
     const perm = await getNotificationPermissionStatus();
@@ -550,15 +804,16 @@ async function reconcileOnce(options: ReconcileOptions): Promise<HydrationReconc
       return { scheduledCount: 0, nextTriggerAt: dates[0] ?? null, upcoming: dates };
     }
 
-    // The button labels only change with the first two cups, the unit or the language.
+    // The button labels only change with the notification cups, the unit or the language.
+    const notificationCups = pickNotificationContainers(containers);
     const categoryKey = JSON.stringify([
-      containers.slice(0, 2).map((c) => [c.capacityMl, c.originalValue, c.originalUnit]),
+      notificationCups.map((c) => [c.id, c.name, c.capacityMl, c.originalValue, c.originalUnit]),
       settings.volumeUnit,
       locale,
       i18n.language,
     ]);
     if (categoryKey !== registeredCategoryKey) {
-      await registerInteractiveHydrationCategory(containers, settings.volumeUnit, locale);
+      await registerInteractiveHydrationCategory(notificationCups, settings.volumeUnit, locale);
       registeredCategoryKey = categoryKey;
     }
 
@@ -568,12 +823,26 @@ async function reconcileOnce(options: ReconcileOptions): Promise<HydrationReconc
       locale,
     );
     const title = i18n.t('hydration.reminders.notificationTitle');
-    const data = buildHydrationNotificationData(containers);
+    const data = buildHydrationNotificationData(notificationCups);
     const ordinals = ordinalWithinDay(dates);
 
+    const bedtimeContent: Notifications.NotificationContentInput = {
+      title: i18n.t('hydration.reminders.bedtimeTitle'),
+      body: i18n.t('hydration.reminders.bedtimeBody', {
+        time: formatDate(
+          new Date(2000, 0, 1, Math.floor(profile.sleepTimeMin / 60), profile.sleepTimeMin % 60),
+          locale,
+          { hour: '2-digit', minute: '2-digit' },
+        ),
+      }),
+      sound: settings.reminderSoundId === 'mute' ? false : 'default',
+      data: { kind: 'hydration_reminder' },
+    };
+
     // Only `hid_*` notifications are touched, so active workout `trn_*` notifications stay intact.
-    await applyHydrationPlan(
-      dates.map((date, i) => ({
+    await applyHydrationPlan([
+      ...bedtimeNotices.map((date) => ({ identifier: bedtimeNoticeId(date), date, content: bedtimeContent })),
+      ...dates.map((date, i) => ({
         identifier: hydrationReminderId(date),
         date,
         content: {
@@ -584,7 +853,7 @@ async function reconcileOnce(options: ReconcileOptions): Promise<HydrationReconc
           data,
         },
       })),
-    );
+    ]);
 
     return { scheduledCount: dates.length, nextTriggerAt: dates[0] ?? null, upcoming: dates };
   } catch {
@@ -621,6 +890,9 @@ export async function scheduleSingleSnoozeNotification(minutes = 30): Promise<vo
       profile.sleepTimeMin,
       profile.dayRolloverMode,
     );
+    const at = new Date(Date.now() + minutes * 60_000);
+    // A snooze that would land after the bedtime cutoff is dropped: no water is suggested before sleep.
+    if (isWaterDiscouragedAt(at, profile, settings)) return;
     const progress = getHydrationProgressForDate(todayKey);
     const containers = getActiveContainers();
     const remaining = formatVolume(
@@ -635,11 +907,11 @@ export async function scheduleSingleSnoozeNotification(minutes = 30): Promise<vo
         body: hydrationReminderBody(0, remaining, settings.reminderCustomMessage),
         sound: settings.reminderSoundId === 'mute' ? false : 'default',
         categoryIdentifier: HYDRATION_CATEGORY_ID,
-        data: buildHydrationNotificationData(containers),
+        data: buildHydrationNotificationData(pickNotificationContainers(containers)),
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: new Date(Date.now() + minutes * 60_000),
+        date: at,
         ...androidChannel(CHANNEL_HYDRATION),
       },
     });
@@ -656,14 +928,16 @@ export async function sendTestHydrationNotification(
   try {
     const granted = await requestNotificationPermission();
     if (!granted) return false;
-    await registerInteractiveHydrationCategory(containers, volumeUnit, locale);
+    // Registered again (not cached): this is also how a changed set of notification cups gets tried out.
+    await registerInteractiveHydrationCategory(pickNotificationContainers(containers), volumeUnit, locale);
+    registeredCategoryKey = null;
     await Notifications.scheduleNotificationAsync({
       identifier: `${HYDRATION_ID_PREFIX}test_preview`,
       content: {
         title: i18n.t('hydration.reminders.notificationTitle'),
         body: hydrationReminderBody(0, formatVolume(500, volumeUnit, locale)),
         categoryIdentifier: HYDRATION_CATEGORY_ID,
-        data: buildHydrationNotificationData(containers),
+        data: buildHydrationNotificationData(pickNotificationContainers(containers)),
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,

@@ -121,6 +121,7 @@ export function ProfileSettingsPage() {
                 onChange={(v) => setWeight(Math.round(v * 10) / 10)}
                 format={(v) => `${v.toLocaleString(f.locale)} ${unit}`}
                 label={t('ui.settings.weight')}
+                entry={{ kind: 'decimal', decimals: 1, suffix: unit }}
               />
             }
           />
@@ -134,6 +135,7 @@ export function ProfileSettingsPage() {
                 max={new Date().getFullYear() - 10}
                 onChange={(v) => saveProfile({ birthYear: v })}
                 label={t('ui.settings.birth')}
+                entry={{ kind: 'integer' }}
               />
             }
           />
@@ -240,6 +242,7 @@ export function ProfileSettingsPage() {
                 onChange={(v) => saveProfile({ wakeTimeMin: (v + 1440) % 1440 })}
                 format={hm}
                 label={t('ui.settings.wake')}
+                entry={{ kind: 'clock' }}
               />
             }
           />
@@ -252,6 +255,7 @@ export function ProfileSettingsPage() {
                 onChange={(v) => saveProfile({ sleepTimeMin: (v + 1440) % 1440 })}
                 format={hm}
                 label={t('ui.settings.sleep')}
+                entry={{ kind: 'clock' }}
               />
             }
           />
