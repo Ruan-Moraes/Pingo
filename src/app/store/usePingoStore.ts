@@ -105,7 +105,7 @@ function keepIfSame<T>(prev: T, next: T): T {
 let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
 const RECONCILE_DEBOUNCE_MS = 1200;
 
-interface HydroTempoStoreState {
+interface PingoStoreState {
   isReady: boolean;
   effectiveLocale: SupportedLocale;
   todayLogicalDate: string;
@@ -131,7 +131,7 @@ interface HydroTempoStoreState {
 
   bootstrap: () => Promise<void>;
   /** Re-reads persisted state in one `set`; `extra` is merged into the same update (one render wave). */
-  refreshAll: (scope?: RefreshScope, extra?: Partial<HydroTempoStoreState>) => void;
+  refreshAll: (scope?: RefreshScope, extra?: Partial<PingoStoreState>) => void;
   /** Debounced `reconcileNotificationsNow` for high-frequency actions (water logging). */
   scheduleReconcile: () => void;
   reconcileNotificationsNow: (suppressUntilMs?: number | null) => Promise<void>;
@@ -221,7 +221,7 @@ const initialDummySummary: DailyHydrationProgress = {
   logs: [],
 };
 
-export const useHydroTempoStore = create<HydroTempoStoreState>((set, get) => ({
+export const usePingoStore = create<PingoStoreState>((set, get) => ({
   isReady: false,
   effectiveLocale: 'pt-BR',
   todayLogicalDate: '2026-01-01',
@@ -322,7 +322,7 @@ export const useHydroTempoStore = create<HydroTempoStoreState>((set, get) => ({
     const dayChanged = todayLogicalDate !== prev.todayLogicalDate;
     const todayHydration = getHydrationProgressForDate(todayLogicalDate);
     const streaks = computeStreaks(todayLogicalDate);
-    const patch: Partial<HydroTempoStoreState> = {
+    const patch: Partial<PingoStoreState> = {
       todayLogicalDate,
       todayHydration: keepIfSame(prev.todayHydration, todayHydration),
       streaks: keepIfSame(prev.streaks, streaks),

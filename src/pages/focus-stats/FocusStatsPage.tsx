@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View, useWindowDimensions } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useFocusStore } from '@/app/store/useFocusStore';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { FOCUS_TASK_COLORS, getFocusLifetime, getFocusPeriodAnalytics, type FocusPeriod } from '@/entities/focus';
 import { formatDate } from '@/shared/lib/dateFormat';
 import { formatMinutesOfDay, fromCalendarDateKey } from '@/shared/lib/logicalDate';
@@ -26,7 +26,7 @@ export function FocusStatsPage() {
   const { tokens } = useTheme();
   const c = tokens.c;
   const { width } = useWindowDimensions();
-  const { today, locale } = useHydroTempoStore(useShallow((s) => ({ today: s.todayLogicalDate, locale: s.effectiveLocale })));
+  const { today, locale } = usePingoStore(useShallow((s) => ({ today: s.todayLogicalDate, locale: s.effectiveLocale })));
   const { revision, streak } = useFocusStore(useShallow((s) => ({ revision: s.revision, streak: s.streak })));
   const [period, setPeriod] = useState<FocusPeriod>('7d');
   const a = useMemo(() => readAt(revision, () => getFocusPeriodAnalytics(period, today)), [revision, period, today]);

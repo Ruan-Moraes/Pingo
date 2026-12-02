@@ -2,7 +2,7 @@ import { CalendarDays, Plus } from '@/shared/ui/icons';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getHydrationProgressForDate } from '@/entities/hydration-log';
 import { fromCalendarDateKey } from '@/shared/lib/logicalDate';
@@ -24,7 +24,7 @@ export function RetroWaterSheet({ visible, dateKey, onClose, onCustom }: { visib
   const c = tokens.c;
   const f = useFormat();
   const island = useIsland();
-  const { containers, dataRevision, todayLogicalDate, logCustomWater, removeHydrationEntry } = useHydroTempoStore(
+  const { containers, dataRevision, todayLogicalDate, logCustomWater, removeHydrationEntry } = usePingoStore(
     useShallow((s) => ({
       containers: s.containers,
       dataRevision: s.dataRevision,

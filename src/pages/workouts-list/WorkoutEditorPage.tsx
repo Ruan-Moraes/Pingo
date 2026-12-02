@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, ChevronUp, Copy, Pencil, Plus, RotateCcw, Sl
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import {
   calculateBlocksTotalDurationMs,
@@ -150,7 +150,7 @@ export function WorkoutEditorPage() {
   const c = tokens.c;
   const f = useFormat();
   const island = useIsland();
-  const { settings, saveWorkout } = useHydroTempoStore(useShallow((s) => ({ settings: s.settings, saveWorkout: s.saveWorkout })));
+  const { settings, saveWorkout } = usePingoStore(useShallow((s) => ({ settings: s.settings, saveWorkout: s.saveWorkout })));
   const existing = useMemo(() => (id ? getWorkoutById(id) : null), [id]);
 
   const nameRef = useRef(existing?.name ?? '');

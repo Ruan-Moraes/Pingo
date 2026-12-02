@@ -27,7 +27,7 @@ index edabde8f51b3bd9162b634e46f2f09686c3a3b8a..676123e02df1a718ece6f349d47c3d48
    }
  }
 +
-+// HydroTempo patch: tapping anywhere on a home-screen widget opens the app (its launcher activity), as on
++// Pingo patch: tapping anywhere on a home-screen widget opens the app (its launcher activity), as on
 +// iOS. Upstream only wires taps for `Button` targets (a broadcast handled in the background), so a widget
 +// without buttons did nothing when tapped. Buttons inside keep their own action.
 +private fun Emittable.openAppOnTap(context: Context): Emittable {

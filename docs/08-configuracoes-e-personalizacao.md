@@ -1,6 +1,6 @@
 # 08 — Configurações Gerais e Personalização
 
-As configurações constituem um pilar central do **HydroTempo** (`RF-CFG-001` a `RF-CFG-012`). Este documento define a arquitetura de informação da área de ajustes, a experiência de utilização, a internacionalização, o motor de aparência e a gestão offline de dados.
+As configurações constituem um pilar central do **Pingo** (`RF-CFG-001` a `RF-CFG-012`). Este documento define a arquitetura de informação da área de ajustes, a experiência de utilização, a internacionalização, o motor de aparência e a gestão offline de dados.
 
 ---
 
@@ -32,7 +32,7 @@ Para evitar listas intermináveis e confusas, a tela de **Configurações** é o
    - Meta de Hidratação, Recipientes Personalizados e Regras de Integração Treino × Água (taxa de reposição ACSM, supressão durante esforço).
    - Restaurar apenas configurações padrão (sem apagar treinos ou histórico).
 6. **Dados, Backup e Privacidade (`RF-CFG-009`, `RF-CFG-010`, `RF-CFG-011`)**
-   - Criar Backup Completo Local (`.hydrotempo-backup.json`) e indicador da data do último backup manual realizado.
+   - Criar Backup Completo Local (`pingo-backup-AAAA-MM-DD.json`) e indicador da data do último backup manual realizado.
    - Restaurar / Importar Backup Local.
    - Exportar Histórico (`CSV` ou `JSON`).
    - Limpeza Seletiva de Histórico / Limpeza Completa (*Factory Reset*).
@@ -80,6 +80,6 @@ Para garantir beleza imediata com 1 toque, o aplicativo inclui **5 paletas harmo
 ## 4. Gerenciamento Offline de Dados e Backup (`RF-CFG-009` a `RF-CFG-011`)
 
 ### 4.1. Fluxo de Exportação e Importação Sem Internet
-- **Exportar Backup Completo:** serializa todas as tabelas SQLite em JSON estruturado, calcula hash `SHA-256` local (`expo-crypto`), grava em diretório temporário do cache com nome legível `hydrotempo-backup-YYYY-MM-DD.json` e invoca o menu nativo do sistema (`expo-sharing` / *Save to Files* no iOS / *Storage Access Framework* no Android) para o usuário salvar na pasta Documentos, pendrive USB-C ou transferir via AirDrop/Quick Share.
+- **Exportar Backup Completo:** serializa todas as tabelas SQLite em JSON estruturado, calcula hash `SHA-256` local (`expo-crypto`), grava em diretório temporário do cache com nome legível `pingo-backup-YYYY-MM-DD.json` e invoca o menu nativo do sistema (`expo-sharing` / *Save to Files* no iOS / *Storage Access Framework* no Android) para o usuário salvar na pasta Documentos, pendrive USB-C ou transferir via AirDrop/Quick Share.
 - **Importar Backup:** abre seletor nativo (`expo-document-picker` com `copyToCacheDirectory: true`), executa o pipeline de 4 barreiras da `RN-027` (Magic Header -> Versão -> SHA-256 -> Schema Zod), exibe um **Resumo Pré-Restauração** (*"Backup de 25/11/2026: 8 treinos, 6 recipientes, 142 dias de histórico"*) e solicita confirmação antes da transação atômica.
 - **Lembrete Gentil de Backup Local:** como o app é 100% offline, a cada `30 dias` de uso ativo sem backup exportado, um card discreto e dispensável dentro da aba Configurações lembra o usuário de salvar uma cópia local de segurança.

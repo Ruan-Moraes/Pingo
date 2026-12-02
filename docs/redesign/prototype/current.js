@@ -65,7 +65,7 @@ CURRENT.history=()=>{const v=vars();let cells='';for(let i=0;i<6;i++)cells+='<sp
 CURRENT.settings=()=>({full:wrap(`<b style="font-size:24px">Ajustes</b>
  ${M('P08',[['Perfil Pessoal e Rotina','Peso, idade, horários de acordar e dormir'],['Aparência e Cores','Tema, paletas e cores das fases do timer'],['Idioma e Unidades','Português / English / Español • kg/lb • ml/L/fl oz'],['Sons, Voz Offline e Permissões','TTS, coexistência com música, vibração e diagnóstico'],['Metas e Integração','Objetivos de treino, água, dias de descanso e ACSM'],['Backup, Exportação e Dados','Backup JSON SHA-256, CSV e limpeza offline']].map(([a,b])=>`<div class="cc" style="flex-direction:row;align-items:center"><div style="flex:1"><b>${a}</b><div class="cs">${b}</div></div>${I('right',18)}</div>`).join(''))}
  ${M('P07',`<div class="cs" style="text-align:center">Lembretes e recipientes ficam na aba Água</div>`)}
- <div class="cs" style="text-align:center">HydroTempo v1.0.0 • 100% Offline • Privacidade Total</div>`,'settings')});
+ <div class="cs" style="text-align:center">Pingo v1.0.0 • 100% Offline • Privacidade Total</div>`,'settings')});
 
 CURRENT.player=()=>{const bg='#059669';return {full:`<div class="cw" style="background:${bg};color:#fff;--k-text:#fff"><div class="a-status"><span>9:41</span><span>●●● ▮</span></div>
  <div style="padding:10px 16px;display:flex;flex-direction:column;flex:1;gap:10px">

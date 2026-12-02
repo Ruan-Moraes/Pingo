@@ -50,7 +50,7 @@ Se a unidade inicial de volume for métrica (`ml` / `L`):
 
 ## 3. Arquitetura do Motor Local de Lembretes (`RF-HID-008` a `RF-HID-011`)
 
-Como sistemas operacionais modernos (Android 13–16 e iOS 16–19) **proíbem** que aplicativos comuns mantenham código JavaScript rodando continuamente em segundo plano para verificar o relógio a cada minuto, o **HydroTempo** resolve o agendamento inteligente por **Pré-Computação Determinística + Reconciliação Orientada a Eventos**.
+Como sistemas operacionais modernos (Android 13–16 e iOS 16–19) **proíbem** que aplicativos comuns mantenham código JavaScript rodando continuamente em segundo plano para verificar o relógio a cada minuto, o **Pingo** resolve o agendamento inteligente por **Pré-Computação Determinística + Reconciliação Orientada a Eventos**.
 
 ```mermaid
 flowchart LR

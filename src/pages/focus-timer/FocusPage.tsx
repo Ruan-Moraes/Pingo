@@ -5,7 +5,7 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
 import { useFocusStore, type CompanionMood } from '@/app/store/useFocusStore';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { phaseDuration } from '@/features/run-focus-session/focusEngine';
 import { isWaterDiscouragedAt } from '@/features/schedule-hydration-reminders';
 import { toCycleConfig } from '@/app/store/useFocusStore';
@@ -46,9 +46,9 @@ export function FocusPage() {
   const island = useIsland();
   const phaseLabel = usePhaseLabel();
   const { width } = useWindowDimensions();
-  const workoutRunning = useHydroTempoStore((s) => s.activePlan !== null);
+  const workoutRunning = usePingoStore((s) => s.activePlan !== null);
   // Checked on each render (the focus clock re-renders every second), so it flips at the cutoff.
-  const waterDiscouraged = useHydroTempoStore((s) => isWaterDiscouragedAt(new Date(), s.profile, s.settings));
+  const waterDiscouraged = usePingoStore((s) => isWaterDiscouragedAt(new Date(), s.profile, s.settings));
   const {
     snapshot, settings, today, streak, tasks, selectedTaskId, companion, mood, lastReward,
     start, pause, resume, stopEarly, selectTask,

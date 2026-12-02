@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Play, Plus, Search, Star, Timer } from '@/share
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { Workout, WorkoutCategory } from '@/entities/workout';
 import { useFormat } from '@/shared/lib/useFormat';
@@ -22,7 +22,7 @@ export function WorkoutsPage() {
   const { tokens } = useTheme();
   const c = tokens.c;
   const f = useFormat();
-  const { workouts, recentQuickTimers, moveWorkout, prepareWorkoutExecution, prepareQuickTimerExecution } = useHydroTempoStore(
+  const { workouts, recentQuickTimers, moveWorkout, prepareWorkoutExecution, prepareQuickTimerExecution } = usePingoStore(
     useShallow((s) => ({
       workouts: s.workouts,
       recentQuickTimers: s.recentQuickTimers,

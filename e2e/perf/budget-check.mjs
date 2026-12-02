@@ -19,7 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const budgets = JSON.parse(readFileSync(join(here, 'budgets.json'), 'utf8'));
 
-const out = mkdtempSync(join(tmpdir(), 'hydrotempo-bundle-'));
+const out = mkdtempSync(join(tmpdir(), 'pingo-bundle-'));
 try {
   execFileSync('npx', ['expo', 'export', '--platform', 'android', '--output-dir', out, '--source-maps'], {
     cwd: root,

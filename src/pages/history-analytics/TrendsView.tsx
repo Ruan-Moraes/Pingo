@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, useWindowDimensions } from 'react-native';
 import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getPeriodAnalytics } from '@/entities/goal';
 import { useFormat } from '@/shared/lib/useFormat';
@@ -21,7 +21,7 @@ export function TrendsView() {
   const c = tokens.c;
   const f = useFormat();
   const { width } = useWindowDimensions();
-  const { todayLogicalDate, streaks, dataRevision } = useHydroTempoStore(
+  const { todayLogicalDate, streaks, dataRevision } = usePingoStore(
     useShallow((s) => ({
       todayLogicalDate: s.todayLogicalDate,
       streaks: s.streaks,

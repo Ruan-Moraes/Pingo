@@ -25,8 +25,8 @@ const PHASE_SYMBOL: Record<WorkoutStatusPhase, string> = {
   DONE: 'checkmark.circle.fill',
 };
 
-const PLAYER_URL = 'hydrotempo://workouts/player';
-const FOCUS_URL = 'hydrotempo://focus';
+const PLAYER_URL = 'pingo://workouts/player';
+const FOCUS_URL = 'pingo://focus';
 
 let current: LiveActivity<WorkoutActivityProps> | null = null;
 

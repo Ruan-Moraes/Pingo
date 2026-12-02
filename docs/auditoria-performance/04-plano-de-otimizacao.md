@@ -4,7 +4,7 @@ Plano incremental derivado de [02](02-problemas-identificados.md). Regras:
 
 - **Uma frente por vez.** Cada grupo é implementado, medido com o mesmo protocolo de [03](03-profiling-e-baseline.md) e registrado em [06](06-resultados-comparativos.md) antes de começar o próximo.
 - Sem mudança de regra de negócio, de visual ou de funcionalidade. Itens que exigiriam isso estão marcados como **"requer aval"**.
-- Sempre antes de fechar um grupo: `npx tsc --noEmit`, `npx expo lint`, `npm test`, e2e `e2e/01-hydrotempo-full-flow.yaml` no build release.
+- Sempre antes de fechar um grupo: `npx tsc --noEmit`, `npx expo lint`, `npm test`, e2e `e2e/01-pingo-full-flow.yaml` no build release.
 - Itens com evidência do tipo **hipótese** começam por uma etapa de investigação; a correção só entra se a investigação confirmar.
 
 ## Fase 1 — Vazamentos, retenção de recursos e bloqueios críticos

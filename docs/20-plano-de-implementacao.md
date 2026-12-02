@@ -1,6 +1,6 @@
 # 20 — Plano de Implementação Incremental
 
-Este documento estabelece o roteiro de engenharia para construção do **HydroTempo** após a aprovação desta documentação, estruturado em **8 Etapas Incrementais (`ETAPA-01` a `ETAPA-08`)**, cada uma entregando um incremento vertical testável e íntegro.
+Este documento estabelece o roteiro de engenharia para construção do **Pingo** após a aprovação desta documentação, estruturado em **8 Etapas Incrementais (`ETAPA-01` a `ETAPA-08`)**, cada uma entregando um incremento vertical testável e íntegro.
 
 ---
 
@@ -92,7 +92,7 @@ flowchart LR
 - **Escopo e Requisitos Contemplados:** `RF-CFG-006` (seletor livre), `RF-CFG-007` a `RF-CFG-011`, `RF-HIS-008`, `RF-HIS-009`, `RNF-007`, `RNF-008`, `RN-027`, `RN-028`, `CC-020`, `CC-022`.
 - **Dependências:** `ETAPA-06`.
 - **Riscos:** Corrupção acidental durante importação de arquivo inválido. *Mitigação:* validação em 4 barreiras (`Magic` -> `Version` -> `SHA-256` -> `Zod`) antes de iniciar transação SQLite.
-- **Entregáveis:** Aba **Histórico — Visão Estatísticas** (`7d`/`30d`/`12m` + card de sinergia Treino × Água), Central de Sons e Voz com pré-escuta, Painel de Diagnóstico de Permissões do SO, Backup/Restauração `.hydrotempo-backup.json`, Exportação `CSV`/`JSON` e fluxos protegidos de Limpeza Seletiva e *Factory Reset*.
+- **Entregáveis:** Aba **Histórico — Visão Estatísticas** (`7d`/`30d`/`12m` + card de sinergia Treino × Água), Central de Sons e Voz com pré-escuta, Painel de Diagnóstico de Permissões do SO, Backup/Restauração `pingo-backup-AAAA-MM-DD.json`, Exportação `CSV`/`JSON` e fluxos protegidos de Limpeza Seletiva e *Factory Reset*.
 - **Critérios de Conclusão:** `CA-039`, `CA-040`, `CA-042`, `CA-051`, `CA-052`, `CA-055`.
 - **Estratégia de Validação e Testes:** Testes de corrupção/adulteração de arquivos de backup, teste de rollback transacional e auditoria de tráfego zero em Modo Avião.
 
@@ -112,7 +112,7 @@ flowchart LR
 
 Embora toda a documentação já traga padrões recomendados sólidos para que nenhum desenvolvedor fique bloqueado, destacam-se **4 pontos de preferência de produto** para sua confirmação na revisão:
 
-1. **Nome definitivo do produto e da pasta:** mantemos **`HydroTempo`** (`/Users/ruanmoraes/Documents/Projetos/HydroTempo`)?
+1. **Nome do produto:** Pingo.
 2. **Virada do Dia Lógico (`RN-014`):** concorda em deixar `Automática pós-sono` como padrão (para não zerar a meta à meia-noite quando a pessoa dorme à `01:00`), com opção de mudar para `00:00 estrito` em Ajustes?
 3. **Bônus Hídrico Pós-Treino (`RF-HID-013`):** concorda com o comportamento padrão **"Perguntar no resumo pós-treino"** (ex.: *"Adicionar +450 ml à meta de hoje?"*), permitindo mudar para automático ou desligado?
 4. **Escopo dos itens *Could Have* (`RF-HID-007` Tipos de Bebida e `RF-TRN-018` Exportar Preset Individual de Treino):** deseja incluí-los já na `ETAPA-08` da v1.0 ou reservá-los para a v1.1?

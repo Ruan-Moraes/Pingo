@@ -7,7 +7,7 @@ import { AppState, Pressable, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, interpolateColor, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { TimerPhase } from '@/entities/workout';
 import { WorkoutTimerEngine, type EngineTransitionEvent, type TimerSnapshot } from '@/features/run-workout-session/timerEngine';
@@ -44,7 +44,7 @@ const PHASE_ICON: Record<TimerPhase, LucideIcon> = {
 export function WorkoutPlayerPage() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { activePlan, resumingCheckpoint, todayLogicalDate, settings, containers, quickLogContainer, finalizeWorkoutSession } = useHydroTempoStore(
+  const { activePlan, resumingCheckpoint, todayLogicalDate, settings, containers, quickLogContainer, finalizeWorkoutSession } = usePingoStore(
     useShallow((s) => ({
       activePlan: s.activePlan,
       resumingCheckpoint: s.resumingCheckpoint,
@@ -73,8 +73,8 @@ export function WorkoutPlayerPage() {
 
   const handleEngineEvents = useCallback((events: EngineTransitionEvent[]) => {
     if (events.length === 0) return;
-    const curSettings = useHydroTempoStore.getState().settings;
-    const locale = useHydroTempoStore.getState().effectiveLocale;
+    const curSettings = usePingoStore.getState().settings;
+    const locale = usePingoStore.getState().effectiveLocale;
 
     for (const ev of events) {
       if (ev.type === 'STEP_ENTERED') {
@@ -212,14 +212,14 @@ export function WorkoutPlayerPage() {
     }
 
     if (settings.keepAwakeEnabled) {
-      void activateKeepAwakeAsync('hydrotempo-workout').catch(() => undefined);
+      void activateKeepAwakeAsync('pingo-workout').catch(() => undefined);
     }
     if (settings.soundPackId !== 'mute' || settings.ttsEnabled) {
       void audioEngine.startBackgroundWorkoutSession(settings.musicCoexistenceMode);
     }
 
     return () => {
-      deactivateKeepAwake('hydrotempo-workout');
+      deactivateKeepAwake('pingo-workout');
       void audioEngine.stopBackgroundWorkoutSession(settings.musicCoexistenceMode);
       audioEngine.releaseWorkoutPlayers();
     };
@@ -232,7 +232,7 @@ export function WorkoutPlayerPage() {
     let tickCounter = 0;
     const interval = setInterval(() => {
       const engine = engineRef.current;
-      const curSettings = useHydroTempoStore.getState().settings;
+      const curSettings = usePingoStore.getState().settings;
       const events = engine.tick(curSettings.ttsWarnMarksSec);
       const snap = engine.getSnapshot();
       // The engine ticks at 100 ms for precision, but the screen only shows whole seconds: re-render only when
@@ -287,7 +287,7 @@ export function WorkoutPlayerPage() {
     const snap = engineRef.current.getSnapshot();
     if (!snap || snap.state === 'COMPLETED') return;
     updateWorkoutLiveStatus(snap);
-    const mode = useHydroTempoStore.getState().settings.workoutHydrationMode;
+    const mode = usePingoStore.getState().settings.workoutHydrationMode;
     setWorkoutForeground(snap.state === 'PAUSED' ? null : snap.currentStep.phase, mode === 'SUPPRESS_WORK');
   }, [liveKey]);
 
@@ -314,7 +314,7 @@ export function WorkoutPlayerPage() {
         }
       } else if (nextState === 'active') {
         void clearWorkoutBackgroundNotifications();
-        const events = engine.tick(useHydroTempoStore.getState().settings.ttsWarnMarksSec);
+        const events = engine.tick(usePingoStore.getState().settings.ttsWarnMarksSec);
         const reconciled = engine.getSnapshot();
         setSnapshot(reconciled);
         if (events.length > 0) {

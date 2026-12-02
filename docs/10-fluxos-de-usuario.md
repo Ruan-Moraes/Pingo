@@ -1,6 +1,6 @@
 # 10 — Fluxos de Usuário
 
-Este documento mapeia os fluxos principais e alternativos de utilização do **HydroTempo**, garantindo mínima fricção nas ações recorrentes e tratamento previsível de interrupções.
+Este documento mapeia os fluxos principais e alternativos de utilização do **Pingo**, garantindo mínima fricção nas ações recorrentes e tratamento previsível de interrupções.
 
 ---
 
@@ -76,7 +76,7 @@ O usuário dispõe de **4 pontos de entrada rápidos** que convergem para o mesm
 ## 4. Fluxo de Recuperação de Sessão Interrompida (`Crash / Kill Recovery`)
 
 1. Usuário está aos `32 minutos` de um treino de `45 minutos` e a bateria do celular acaba (ou o sistema operacional mata o processo em segundo plano).
-2. Ao religar o celular e abrir o **HydroTempo**, o inicializador na camada `app` lê `active_workout_checkpoint`.
+2. Ao religar o celular e abrir o **Pingo**, o inicializador na camada `app` lê `active_workout_checkpoint`.
 3. Dois sub-casos determinísticos:
    - **Caso A — Pouco tempo se passou (ex.: reabriu 2 minutos depois):** exibe modal imediato no topo: *"Treino em andamento detectado (Bloco 2/3 — 32m concluídos)"* com botões **[Retomar Agora]**, **[Salvar Progresso Parcial (32m)]** e **[Descartar]**.
    - **Caso B — Muito tempo se passou (ex.: reabriu 4 horas depois):** exibe modal claro explicando que o treino ficou interrompido às `HH:mm`, oferecendo **[Registrar como Concluído (45m)]**, **[Salvar até a Interrupção (32m — Parcial)]** ou **[Descartar]**.

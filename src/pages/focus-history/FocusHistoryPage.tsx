@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusStore } from '@/app/store/useFocusStore';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { getFocusSessionsPage, type FocusSession } from '@/entities/focus';
 import { formatDate } from '@/shared/lib/dateFormat';
 import { fromCalendarDateKey } from '@/shared/lib/logicalDate';
@@ -21,7 +21,7 @@ export function FocusHistoryPage() {
   const { tokens } = useTheme();
   const c = tokens.c;
   const f = useFormat();
-  const locale = useHydroTempoStore((s) => s.effectiveLocale);
+  const locale = usePingoStore((s) => s.effectiveLocale);
   const revision = useFocusStore((s) => s.revision);
   const [pages, setPages] = useState(1);
   const [editing, setEditing] = useState<FocusSession | null>(null);

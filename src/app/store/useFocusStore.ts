@@ -51,7 +51,7 @@ import { KV_KEYS, kvStore } from '@/shared/lib/kvStore';
 import { getLogicalDateKey } from '@/shared/lib/logicalDate';
 import { setFocusReminderSuppression } from '@/shared/lib/reminderSuppression';
 import { setFocusForeground } from '@/shared/notifications';
-import { useHydroTempoStore } from './useHydroTempoStore';
+import { usePingoStore } from './usePingoStore';
 
 /** How the companion feels; drives its face and pose. */
 export type CompanionMood = 'idle' | 'focused' | 'happy' | 'drinking' | 'sad' | 'sleepy';
@@ -90,7 +90,7 @@ function keepIfSame<T>(prev: T, next: T): T {
 }
 
 function hydro() {
-  return useHydroTempoStore.getState();
+  return usePingoStore.getState();
 }
 
 function logicalDateOf(wallMs: number): string {
@@ -522,7 +522,7 @@ export function isFocusActive(): boolean {
 }
 
 // Day rollovers, restores, resets and water logs all go through the main store's refresh: follow it.
-useHydroTempoStore.subscribe((s, prev) => {
+usePingoStore.subscribe((s, prev) => {
   const focus = useFocusStore.getState();
   if (!focus.ready) return;
   // A workout started while focusing: pause the focus cycle and hand the lock screen to the workout.

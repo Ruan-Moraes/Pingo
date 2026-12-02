@@ -3,7 +3,7 @@ import { AlertTriangle, Bell, BellOff, CalendarDays, Check, Coffee, Droplet, Fla
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { HydrationContainer, HydrationLog } from '@/entities/hydration-log';
 import type { QuickTimerParams } from '@/entities/workout';
@@ -44,7 +44,7 @@ export function TodayOverviewPage() {
     savePartialOrphanedCheckpoint,
     discardOrphanedCheckpoint,
     resumeReminders,
-  } = useHydroTempoStore(
+  } = usePingoStore(
     useShallow((s) => ({
       profile: s.profile,
       settings: s.settings,

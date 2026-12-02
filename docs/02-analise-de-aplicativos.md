@@ -62,11 +62,11 @@ Como existem dezenas de aplicativos nas lojas (Google Play Store e Apple App Sto
 
 ---
 
-## 4. Matriz de Diferenciação: Observado vs. Proposto para o HydroTempo
+## 4. Matriz de Diferenciação: Observado vs. Proposto para o Pingo
 
-A tabela abaixo diferencia rigorosamente o que foi **observado nos aplicativos de referência**, o que foi **explicitamente solicitado pelo usuário** e as **melhorias inéditas ou adaptadas propostas** pela engenharia de produto para o **HydroTempo**:
+A tabela abaixo diferencia rigorosamente o que foi **observado nos aplicativos de referência**, o que foi **explicitamente solicitado pelo usuário** e as **melhorias inéditas ou adaptadas propostas** pela engenharia de produto para o **Pingo**:
 
-| Funcionalidade / Capacidade | Origem | Como funciona nos Apps de Referência | Como será no HydroTempo |
+| Funcionalidade / Capacidade | Origem | Como funciona nos Apps de Referência | Como será no Pingo |
 |---|---|---|---|
 | **Treinos compostos por múltiplos blocos sequenciais** | Solicitado + Observado (*Seconds*) | No *Seconds*, exige criar "Compound Timers" separados; bloqueado por paywall após 1 uso. | Nativo, ilimitado e gratuito no editor hierárquico de Treino -> Blocos -> Ciclos/Séries (`RF-TRN-004`). |
 | **Temporizador Avulso Rápido (*Quick Timer*)** | Solicitado + Observado (*SmartWOD*) | No *SmartWOD*, é o foco principal (Tabata, EMOM, AMRAP em 2 toques). | Acesso rápido na aba Treinos para iniciar um timer imediato sem precisar cadastrar treino (`RF-TRN-003`). |
@@ -81,4 +81,4 @@ A tabela abaixo diferencia rigorosamente o que foi **observado nos aplicativos d
 | **Dias de Descanso Programado (*Rest Days*) nas Metas** | Solicitado + **Proposta de Melhoria** | Apps quebram a sequência (*streak*) do usuário no domingo de descanso muscular. | O calendário e o motor de streaks respeitam dias de descanso planejados sem quebrar a sequência consecutiva de treinos (`RF-HIS-003`, `RN-022`). |
 | **Preservação Histórica de Metas Vigentes (*Goal Snapshots*)** | Solicitado + **Correção de Falha de Mercado** | Muitos apps alteram o passado quando o usuário edita a meta atual. | Versionamento temporal de metas (`effective_from`) + gravação da meta vigente no resumo diário, garantindo imutabilidade histórica (`RF-HIS-002`, `RN-020`). |
 | **Tipos de Bebida com Fator de Hidratação Opcional** | **Proposta Opcional (*Could Have*)** observada em *Hydro Coach* / *WaterMinder* | Permite registrar chá, café ou isotônico com índice de hidratação. | Projetado de forma não-intrusiva (padrão 100% água pura com 1 toque; opção avançada desbloqueável sem poluir a UI) (`RF-HID-007`). |
-| **Compartilhamento Offline de Treino via Arquivo Local** | **Proposta Opcional (*Could Have*)** observada em *Seconds* | Exporta preset para enviar por AirDrop/Bluetooth/arquivo local a um amigo. | Exportação/importação de um único treino em `.hydrotempo-workout.json` via * Share Sheet* nativo offline (`RF-TRN-018`). |
+| **Compartilhamento Offline de Treino via Arquivo Local** | **Proposta Opcional (*Could Have*)** observada em *Seconds* | Exporta preset para enviar por AirDrop/Bluetooth/arquivo local a um amigo. | Exportação/importação de um único treino em `.pingo-workout.json` via * Share Sheet* nativo offline (`RF-TRN-018`). |

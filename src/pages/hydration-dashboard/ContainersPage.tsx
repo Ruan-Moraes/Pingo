@@ -2,7 +2,7 @@ import { Bell, ChevronDown, ChevronUp, Plus, Trash2 } from '@/shared/ui/icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { canShowInNotifications, MAX_NOTIFICATION_CONTAINERS, type HydrationContainer } from '@/entities/hydration-log';
 import { useFormat } from '@/shared/lib/useFormat';
@@ -20,7 +20,7 @@ export function ContainersManagePage() {
   const c = tokens.c;
   const f = useFormat();
   const island = useIsland();
-  const { containers, saveContainer, moveContainer, removeContainer } = useHydroTempoStore(
+  const { containers, saveContainer, moveContainer, removeContainer } = usePingoStore(
     useShallow((s) => ({
       containers: s.containers,
       saveContainer: s.saveContainer,

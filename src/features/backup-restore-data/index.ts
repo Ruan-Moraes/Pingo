@@ -18,9 +18,11 @@ import {
   type SqlDatabasePort,
 } from '@/shared/db/client';
 
-export const BACKUP_MAGIC = 'HYDROTEMPO_BACKUP';
+export const BACKUP_MAGIC = 'PINGO_BACKUP';
 export const SUPPORTED_BACKUP_FORMAT_VERSION = 1;
-export const WORKOUT_PRESET_MAGIC = 'HYDROTEMPO_WORKOUT_PRESET';
+export const WORKOUT_PRESET_MAGIC = 'PINGO_WORKOUT_PRESET';
+
+const BackupMagicSchema = z.literal([BACKUP_MAGIC, 'HYDROTEMPO_BACKUP']);
 
 const BackupPayloadSchema = z.object({
   userProfile: z.array(z.record(z.string(), z.unknown())).min(1),
@@ -44,7 +46,7 @@ const BackupPayloadSchema = z.object({
 });
 
 const BackupEnvelopeSchema = z.object({
-  magic: z.literal(BACKUP_MAGIC),
+  magic: BackupMagicSchema,
   formatVersion: z.number().int().positive(),
   dbSchemaVersion: z.number().int().positive(),
   exportedAt: z.string(),
@@ -118,7 +120,7 @@ export async function validateAndRestoreBackupJson(
   if (
     typeof parsedUnknown !== 'object' ||
     parsedUnknown === null ||
-    (parsedUnknown as { magic?: unknown }).magic !== BACKUP_MAGIC
+    !BackupMagicSchema.safeParse((parsedUnknown as { magic?: unknown }).magic).success
   ) {
     return { ok: false, reason: 'UNRECOGNIZED_HEADER' };
   }
@@ -331,7 +333,7 @@ export async function exportWorkoutPresetFile(
 }
 
 const WorkoutPresetSchema = z.object({
-  magic: z.literal(WORKOUT_PRESET_MAGIC),
+  magic: z.literal([WORKOUT_PRESET_MAGIC, 'HYDROTEMPO_WORKOUT_PRESET']),
   version: z.number(),
   workout: z.object({
     name: z.string().min(1).max(80),

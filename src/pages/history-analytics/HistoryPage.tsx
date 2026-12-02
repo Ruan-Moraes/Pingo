@@ -4,7 +4,7 @@ import { getFocusMonthDays } from '@/entities/focus';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getMonthCalendarSummaries } from '@/entities/goal';
 import { getHydrationProgressForDate } from '@/entities/hydration-log';
@@ -27,7 +27,7 @@ export function HistoryPage() {
   const c = tokens.c;
   const f = useFormat();
   const island = useIsland();
-  const { todayLogicalDate, settings, dataRevision, removeSessionRecord, toggleRestDayOnDate, logCustomWater } = useHydroTempoStore(
+  const { todayLogicalDate, settings, dataRevision, removeSessionRecord, toggleRestDayOnDate, logCustomWater } = usePingoStore(
     useShallow((s) => ({
       todayLogicalDate: s.todayLogicalDate,
       settings: s.settings,

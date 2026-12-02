@@ -17,7 +17,7 @@ jest.mock('expo-crypto', () => ({
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     new Uint8Array(require('node:crypto').randomBytes(len)),
 }));
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import {
   computeStreaks,
   setWorkoutGoal,
@@ -84,7 +84,7 @@ function createRealInMemorySqlitePort(): SqlDatabasePort {
   };
 }
 
-describe('HydroTempo — Real SQLite Integration, Immutability & Backup Suite', () => {
+describe('Pingo — Real SQLite Integration, Immutability & Backup Suite', () => {
   let db: SqlDatabasePort;
 
   beforeEach(() => {
@@ -98,15 +98,15 @@ describe('HydroTempo — Real SQLite Integration, Immutability & Backup Suite', 
   });
 
   it('persists workout moves across favorites and between nonadjacent filtered rows', () => {
-    const store = useHydroTempoStore.getState();
+    const store = usePingoStore.getState();
     store.refreshAll();
-    const [favorite, between, last, ...rest] = useHydroTempoStore.getState().workouts;
+    const [favorite, between, last, ...rest] = usePingoStore.getState().workouts;
     expect(favorite!.isFavorite).toBe(true);
     expect(last!.isFavorite).toBe(false);
 
     store.moveWorkout(last!.id, favorite!.id);
     const expectedOrder = [last, between, favorite, ...rest].map((workout) => workout!.id);
-    expect(useHydroTempoStore.getState().workouts.map((workout) => workout.id)).toEqual(expectedOrder);
+    expect(usePingoStore.getState().workouts.map((workout) => workout.id)).toEqual(expectedOrder);
     expect(getActiveWorkouts(db).map((workout) => workout.id)).toEqual(expectedOrder);
     expect(getActiveWorkouts(db).find((workout) => workout.id === favorite!.id)?.isFavorite).toBe(true);
   });

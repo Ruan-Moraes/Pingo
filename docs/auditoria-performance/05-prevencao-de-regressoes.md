@@ -69,7 +69,7 @@ Testes Jest baratos, que pegam regressões de lógica sem precisar de dispositiv
 
 ## 5.1 Robustez do e2e
 
-O passo `intra-workout-water-btn` de `e2e/01-hydrotempo-full-flow.yaml` falhava de forma intermitente. A tela do player anima o tempo todo, e o Maestro, que espera a tela "assentar" depois de cada toque (até ~10–13 s), deixava a preparação ou o descanso de 10 s acabar entre os passos. **Corrigido na Fase 5** com `waitToSettleTimeoutMs: 500` nos toques que terminam no player (3/3 execuções passando). Regra para novos fluxos e2e: em telas com animação contínua (player), todo toque precisa de `waitToSettleTimeoutMs` curto.
+O passo `intra-workout-water-btn` de `e2e/01-pingo-full-flow.yaml` falhava de forma intermitente. A tela do player anima o tempo todo, e o Maestro, que espera a tela "assentar" depois de cada toque (até ~10–13 s), deixava a preparação ou o descanso de 10 s acabar entre os passos. **Corrigido na Fase 5** com `waitToSettleTimeoutMs: 500` nos toques que terminam no player (3/3 execuções passando). Regra para novos fluxos e2e: em telas com animação contínua (player), todo toque precisa de `waitToSettleTimeoutMs` curto.
 
 ## 6. Boas práticas específicas do projeto
 

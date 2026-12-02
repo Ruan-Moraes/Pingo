@@ -35,7 +35,7 @@ module.exports = function withHighRefreshRate(config) {
       cfg.modResults.contents = src.replace(/^package .*$/m, (m) => `${m}\n\nimport android.os.Build`);
     }
     cfg.modResults.contents = CodeGenerator.mergeContents({
-      tag: 'hydrotempo-high-refresh-rate',
+      tag: 'pingo-high-refresh-rate',
       src: cfg.modResults.contents,
       newSrc: CODE,
       anchor: /super\.onCreate\(/,

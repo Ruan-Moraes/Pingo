@@ -1,6 +1,6 @@
 # 04 — Requisitos Não Funcionais
 
-Este documento especifica os **Requisitos Não Funcionais (`RNF-001` a `RNF-016`)** do **HydroTempo**, estabelecendo métricas objetivas e verificáveis de engenharia, além das diferenças arquiteturais obrigatórias entre **Android** e **iOS**.
+Este documento especifica os **Requisitos Não Funcionais (`RNF-001` a `RNF-016`)** do **Pingo**, estabelecendo métricas objetivas e verificáveis de engenharia, além das diferenças arquiteturais obrigatórias entre **Android** e **iOS**.
 
 ---
 
@@ -138,7 +138,7 @@ Este documento especifica os **Requisitos Não Funcionais (`RNF-001` a `RNF-016`
 
 ## Matriz Resumo de Diferenças Críticas entre Android e iOS
 
-| Capacidade | Comportamento e Restrições no **iOS** | Comportamento e Restrições no **Android** | Estratégia Adotada no **HydroTempo** |
+| Capacidade | Comportamento e Restrições no **iOS** | Comportamento e Restrições no **Android** | Estratégia Adotada no **Pingo** |
 |---|---|---|---|
 | **Limite de Notificações Locais** | Limite rígido do sistema de **64 notificações agendadas pendentes** por app. | Sem limite rígido baixo (tipicamente 500 por app), mas sujeito a *Doze Mode*. | Orçamento fixo unificado: máx. `48` slots para hidratação (janela deslizante) + `16` slots para treino ativo. |
 | **Precisão de Horário de Notificação** | Pontual no horário agendado (`calendar` / `date` trigger), exceto se silenciado por *Focus Modes*. | A partir do Android 12/14, alarmes inexatos podem atrasar alguns minutos em *Doze Mode*; `USE_EXACT_ALARM` é permitido na Play Store para apps cuja função central inclua Timer. | Para transições de **Timer**, usa agendamento exato + sessão de mídia ativa; para **Lembretes de Água**, tolera janela de poucos minutos caso alarmes exatos sejam revogados pelo usuário. |

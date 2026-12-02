@@ -1,11 +1,13 @@
 {
   "expo": {
     "name": "Pingo",
-    "slug": "hydrotempo",
+    "slug": "pingo",
+    "description": "Timer Pomodoro, lembretes de hidratação e temporizadores de treino.",
+    "githubUrl": "https://github.com/Ruan-Moraes/Pingo",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/images/hydrotempo-icon.png",
-    "scheme": "hydrotempo",
+    "icon": "./assets/images/pingo-icon.png",
+    "scheme": ["pingo", "hydrotempo"],
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.hydrotempo.app",
@@ -21,9 +23,9 @@
     "android": {
       "package": "com.hydrotempo.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/hydrotempo-adaptive-foreground.png",
-        "backgroundImage": "./assets/images/hydrotempo-adaptive-background.png",
-        "monochromeImage": "./assets/images/hydrotempo-adaptive-monochrome.png"
+        "foregroundImage": "./assets/images/pingo-adaptive-foreground.png",
+        "backgroundImage": "./assets/images/pingo-adaptive-background.png",
+        "monochromeImage": "./assets/images/pingo-adaptive-monochrome.png"
       },
       "permissions": [
         "VIBRATE",
@@ -47,11 +49,11 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#F6F7F9",
-          "image": "./assets/images/hydrotempo-splash-light.png",
+          "image": "./assets/images/pingo-splash-light.png",
           "imageWidth": 144,
           "dark": {
             "backgroundColor": "#0B0F14",
-            "image": "./assets/images/hydrotempo-splash-dark.png"
+            "image": "./assets/images/pingo-splash-dark.png"
           }
         }
       ],

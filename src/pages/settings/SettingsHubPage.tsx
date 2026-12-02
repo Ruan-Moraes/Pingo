@@ -23,7 +23,7 @@ import {
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { PALETTE_PRESETS, type ThemeMode } from '@/shared/theme/tokens';
 import { gramsToDisplayWeight } from '@/shared/lib/units';
@@ -100,7 +100,7 @@ export function SettingsHubPage() {
     todayHydration,
     workoutGoalProgress: wg,
     saveSettings,
-  } = useHydroTempoStore(
+  } = usePingoStore(
     useShallow((s) => ({
       profile: s.profile,
       settings: s.settings,

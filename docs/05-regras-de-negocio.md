@@ -1,6 +1,6 @@
 # 05 — Regras de Negócio
 
-Este documento consolida todas as **Regras de Negócio (`RN-001` a `RN-028`)** do **HydroTempo** de forma matemática, determinística e livre de ambiguidades. Nenhum componente de interface ou repositório deve reinventar estas fórmulas: elas devem ser centralizadas nos módulos de domínio (`entities/*/model` e `features/*/model`).
+Este documento consolida todas as **Regras de Negócio (`RN-001` a `RN-028`)** do **Pingo** de forma matemática, determinística e livre de ambiguidades. Nenhum componente de interface ou repositório deve reinventar estas fórmulas: elas devem ser centralizadas nos módulos de domínio (`entities/*/model` e `features/*/model`).
 
 ---
 
@@ -82,7 +82,7 @@ As duas principais autoridades científicas internacionais estabelecem valores d
 - **NAM / IOM (National Academy of Medicine, EUA, 2004):** TWI observado de `3,7 L/dia` (homens) e `2,7 L/dia` (mulheres) -> **~80% via líquidos = `3,0 L/dia` (homens) e `2,2 L/dia` (mulheres)**.
 - **Diretrizes clínicas antropométricas por massa corporal (referência dietética de adultos):** necessidade total hídrica média situa-se em torno de `30 a 35 ml/kg/dia` de água total (variando por idade e composição corporal), dos quais **~80% correspondem à ingestão de líquidos (`24 a 28 ml/kg/dia` de líquidos basais antes do exercício)**.
 
-**Fórmula Basal Transparente do HydroTempo (Ingestão de Líquidos Sugerida):**
+**Fórmula Basal Transparente do Pingo (Ingestão de Líquidos Sugerida):**
 1. **Taxa Hídrica Total por Peso e Idade ($T_{\text{total}}$, em ml/kg):**
    - `12 a 30 anos`: `35 ml/kg`
    - `31 a 54 anos`: `33 ml/kg`
@@ -202,7 +202,7 @@ Conforme configurado pelo usuário (`RF-HIS-001`), uma sessão `S` contabiliza c
 - Ao detectar mudança de fuso horário (`Localization.getCalendars()[0].timeZone`), os lembretes locais futuros (`hid_*`) são reagendados para os horários locais equivalentes (`08:00` continua sendo `08:00` no novo fuso onde o usuário acordará). Registros passados preservam a `logical_date` original em que ocorreram.
 
 ### RN-027 — Validação e Versionamento de Backup / Importação
-- Todo arquivo de backup `.hydrotempo-backup.json` contém cabeçalho `{ magic: "HYDROTEMPO_BACKUP", formatVersion: 1, dbSchemaVersion: N, exportedAt: ISO, sha256: "..." }` seguido de `payload`.
+- Todo arquivo de backup `pingo-backup-AAAA-MM-DD.json` contém cabeçalho `{ magic: "PINGO_BACKUP", formatVersion: 1, dbSchemaVersion: N, exportedAt: ISO, sha256: "..." }` seguido de `payload`.
 - Na importação:
   1. Verifica `magic` e se `formatVersion <= APP_SUPPORTED_BACKUP_VERSION` (se o backup veio de uma versão futura mais nova do app, rejeita com mensagem clara pedindo atualização do aplicativo).
   2. Recalcula o `SHA-256` canônico do `payload` e compara com `sha256`; qualquer divergência aborta antes de tocar no banco atual.

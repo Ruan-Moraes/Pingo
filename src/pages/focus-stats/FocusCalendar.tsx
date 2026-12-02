@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useFocusStore } from '@/app/store/useFocusStore';
 import { getFocusMonthDays } from '@/entities/focus';
 import { formatDate } from '@/shared/lib/dateFormat';
@@ -16,9 +16,9 @@ export function FocusCalendar() {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const c = tokens.c;
-  const locale = useHydroTempoStore((s) => s.effectiveLocale);
-  const firstDay = useHydroTempoStore((s) => s.settings.firstDayOfWeek);
-  const today = useHydroTempoStore((s) => s.todayLogicalDate);
+  const locale = usePingoStore((s) => s.effectiveLocale);
+  const firstDay = usePingoStore((s) => s.settings.firstDayOfWeek);
+  const today = usePingoStore((s) => s.todayLogicalDate);
   const revision = useFocusStore((s) => s.revision);
   const [offset, setOffset] = useState(0);
   const base = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + offset, 1, 12);

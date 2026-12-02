@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { audioEngine, type OfflineVoiceInfo } from '@/shared/audio/audioEngine';
 import { useTheme } from '@/shared/theme/ThemeContext';
@@ -28,7 +28,7 @@ export function VoiceSheet({ visible, onClose, voices, locale }: { visible: bool
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const c = tokens.c;
-  const { settings, saveSettings } = useHydroTempoStore(useShallow((s) => ({ settings: s.settings, saveSettings: s.saveSettings })));
+  const { settings, saveSettings } = usePingoStore(useShallow((s) => ({ settings: s.settings, saveSettings: s.saveSettings })));
   const list = voices.slice(0, MAX);
   const value = settings.ttsVoiceIdentifier && list.some((v) => v.identifier === settings.ttsVoiceIdentifier) ? settings.ttsVoiceIdentifier : '';
 

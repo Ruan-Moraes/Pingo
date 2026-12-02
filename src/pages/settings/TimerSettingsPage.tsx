@@ -4,7 +4,7 @@ import { Mic, Play, Smartphone, Sun, Volume2 } from '@/shared/ui/icons';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { BlockEndBehavior, MusicCoexistenceMode, SoundPackId } from '@/entities/app-settings';
 import { getNotificationPermissionStatus, requestNotificationPermission } from '@/features/schedule-hydration-reminders';
@@ -25,7 +25,7 @@ export function TimerSettingsPage() {
   const { tokens } = useTheme();
   const c = tokens.c;
   const f = useFormat();
-  const { settings, saveSettings } = useHydroTempoStore(useShallow((s) => ({ settings: s.settings, saveSettings: s.saveSettings })));
+  const { settings, saveSettings } = usePingoStore(useShallow((s) => ({ settings: s.settings, saveSettings: s.saveSettings })));
   const [perm, setPerm] = useState<'granted' | 'denied' | 'undetermined'>('granted');
   const [voiceList, setVoiceList] = useState<OfflineVoiceInfo[] | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);

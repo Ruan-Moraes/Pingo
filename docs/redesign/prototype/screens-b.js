@@ -274,7 +274,7 @@ const PAGES={
    ['Zona de risco',[C.row({title:'Restaurar configurações padrão',danger:true,act:'sheet',arg:'danger:configurações'}),C.row({title:'Apagar histórico (mantém treinos)',danger:true,act:'sheet',arg:'danger:histórico'}),C.row({title:'Apagar todos os dados',danger:true,act:'sheet',arg:'danger:todos os dados'})]]]}
 };
 window.PAGES=PAGES;
-ACT.bexport=()=>{S.lastBackup='hoje, 14:02';snack('Backup exportado',null,{icon:'check',tone:'success',sub:'hydrotempo-2026-11-25.json'});render()};
+ACT.bexport=()=>{S.lastBackup='hoje, 14:02';snack('Backup exportado',null,{icon:'check',tone:'success',sub:'pingo-2026-11-25.json'});render()};
 ACT.brestore=()=>{S.backupErr=true;render()};ACT.berrx=()=>{S.backupErr=false;render()};
 ACT.setpage=id=>{S.sheet=null;go('set',{id})};
 ACT.cycle=a=>{const [k,...opts]=a.split('|');const i=opts.indexOf(S.set[k]);S.set[k]=opts[(i+1)%opts.length];render()};
@@ -321,7 +321,7 @@ SCREENS.settings=t=>{const q=S.sSearch.trim().toLowerCase();
    :`<div class="s-prof" role="button" tabindex="0" data-act="go" data-arg="set:profile" aria-label="Perfil e rotina"><span class="s-av">M</span><span style="flex:1;min-width:0"><b style="font-size:17px;display:block">Marina</b><span style="color:var(--c-text2);font-size:13px">62 kg · moderadamente ativa</span><span style="color:var(--c-text3);font-size:13px;display:block">Dia de 06:30 a 23:00</span></span><span class="a-chev">${I('right',18)}</span></div>
    ${C.section('Atalhos',`<div class="s-quick">${QUICKSET().map(([a,arg,ic,l,on,sub])=>`<button class="s-qt" role="switch" aria-checked="${on}" data-act="${a}" data-arg="${arg}"><span class="s-qi">${I(ic,18)}</span><span><b>${l}</b><small>${sub}</small></span></button>`).join('')}</div>`)}
    ${ROOT().map(([h,rows])=>C.section(h,C.group(rows))).join('')}`}
-  <div style="text-align:center;color:var(--c-text3);font-size:13px;margin-top:26px;line-height:1.6">HydroTempo 1.0.0<br>100% offline · seus dados ficam neste aparelho</div>`;return {body}};
+  <div style="text-align:center;color:var(--c-text3);font-size:13px;margin-top:26px;line-height:1.6">Pingo 1.0.0<br>100% offline · seus dados ficam neste aparelho</div>`;return {body}};
 document.addEventListener('input',e=>{if(e.target.id==='ssearch'){S.sSearch=e.target.value;render();const el=document.getElementById('ssearch');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}}});
 ACT.theme=v=>{S.set.theme=v;if(v!=='Sistema')S.scheme=v==='Escuro'?'dark':'light';render();renderControls&&renderControls()};
 ACT.accent=id=>{S.accent=id;S.custom=null;render();renderControls&&renderControls()};

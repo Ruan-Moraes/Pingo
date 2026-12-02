@@ -1,6 +1,6 @@
 # 02 — Problemas identificados
 
-Catálogo dos problemas encontrados na auditoria de performance do HydroTempo (branch `redesign/v2`, commit base `3f81f7c` + working tree de 27/11/2026).
+Catálogo dos problemas encontrados na auditoria de performance do Pingo (branch `redesign/v2`, commit base `3f81f7c` + working tree de 27/11/2026).
 
 **Como ler**
 - **Gravidade**: P0 crítico · P1 alto · P2 médio · P3 baixo (critérios no enunciado da auditoria).
@@ -104,7 +104,7 @@ Não foi encontrado nenhum P0 (crash, ANR, vazamento progressivo). Também **nã
 1. **ID**: PERF-003
 2. **Título**: Cancelar e reagendar todos os lembretes em cada foreground, registro de água e mudança de ajuste
 3. **Gravidade**: P2
-4. **Arquivo e linha**: `src/features/schedule-hydration-reminders/index.ts:413-479` (`reconcileHydrationNotifications`), `:485-496` (`cancelScheduledWithPrefix`); gatilhos: `src/app/providers/AppRootProvider.tsx:108-117` (todo `AppState → active`), `src/app/store/useHydroTempoStore.ts:343-363` (`scheduleReconcile`/`reconcileNotificationsNow`, chamados por água, perfil, ajustes, recipientes)
+4. **Arquivo e linha**: `src/features/schedule-hydration-reminders/index.ts:413-479` (`reconcileHydrationNotifications`), `:485-496` (`cancelScheduledWithPrefix`); gatilhos: `src/app/providers/AppRootProvider.tsx:108-117` (todo `AppState → active`), `src/app/store/usePingoStore.ts:343-363` (`scheduleReconcile`/`reconcileNotificationsNow`, chamados por água, perfil, ajustes, recipientes)
 5. **Módulo**: `features/schedule-hydration-reminders`, `app/bootstrap/hydrationSurfaces`
 6. **Descrição técnica**: cada reconciliação (a) lê o progresso do dia no SQLite, (b) registra de novo a categoria interativa, (c) busca todas as notificações agendadas, (d) cancela todas as `hid_*` (até 48) e (e) agenda até 48 de novo, **uma por vez com `await`**. Depois, `refreshHydrationSurfaces` relê progresso e sequência e atualiza o widget. Não há trava: duas reconciliações podem rodar em paralelo (bootstrap + foreground, ou foreground + água).
 7. **Causa raiz**: a estratégia é "apagar e recriar", em vez de comparar o conjunto desejado com o existente.
@@ -142,7 +142,7 @@ Não foi encontrado nenhum P0 (crash, ANR, vazamento progressivo). Também **nã
 1. **ID**: PERF-004
 2. **Título**: Cada copo registrado provoca de 3 a 4 releituras do dia e serializações JSON completas
 3. **Gravidade**: P2
-4. **Arquivo e linha**: `src/app/store/useHydroTempoStore.ts:98-106` (`keepIfSame` com `JSON.stringify(prev) === JSON.stringify(next)`), `:317-341` (`refreshAll`), `:401-430` (`quickLogContainer`); `src/app/bootstrap/hydrationSurfaces.ts:53-55`; `src/features/schedule-hydration-reminders/index.ts:427-428`
+4. **Arquivo e linha**: `src/app/store/usePingoStore.ts:98-106` (`keepIfSame` com `JSON.stringify(prev) === JSON.stringify(next)`), `:317-341` (`refreshAll`), `:401-430` (`quickLogContainer`); `src/app/bootstrap/hydrationSurfaces.ts:53-55`; `src/features/schedule-hydration-reminders/index.ts:427-428`
 5. **Módulo**: store global (zustand) + bootstrap de superfícies
 6. **Descrição técnica**: um toque em "registrar água" faz:
    - `refreshAll('hydration')`: `getHydrationProgressForDate` (2 SELECTs + INSERT + UPDATE, ver PERF-008), `computeStreaks` (varredura total, PERF-009) e `keepIfSame` serializando **prev e next** do progresso e da sequência;
@@ -175,7 +175,7 @@ Não foi encontrado nenhum P0 (crash, ANR, vazamento progressivo). Também **nã
 1. **ID**: PERF-005
 2. **Título**: Contador global de revisão refaz consultas SQLite de telas não relacionadas
 3. **Gravidade**: P2
-4. **Arquivo e linha**: `useHydroTempoStore.ts:340` (`dataRevision: prev.dataRevision + 1` em **todo** `refreshAll`); consumidores: `src/pages/today-overview/useWeekStrip.ts:22-59`, `src/pages/history-analytics/HistoryPage.tsx:44-55`, `TrendsView.tsx:30-33`, `DayLogsSheet.tsx:25`, `RetroWaterSheet.tsx:37`, `src/pages/settings/GoalsSettingsPage.tsx:46`, `DataManagementSettingsPage.tsx:39`, `src/pages/workouts-list/WorkoutDetailPage.tsx:44`
+4. **Arquivo e linha**: `usePingoStore.ts:340` (`dataRevision: prev.dataRevision + 1` em **todo** `refreshAll`); consumidores: `src/pages/today-overview/useWeekStrip.ts:22-59`, `src/pages/history-analytics/HistoryPage.tsx:44-55`, `TrendsView.tsx:30-33`, `DayLogsSheet.tsx:25`, `RetroWaterSheet.tsx:37`, `src/pages/settings/GoalsSettingsPage.tsx:46`, `DataManagementSettingsPage.tsx:39`, `src/pages/workouts-list/WorkoutDetailPage.tsx:44`
 5. **Módulo**: store + páginas
 6. **Descrição técnica**: qualquer refresh, inclusive um registro de água ou um foreground sem nenhuma mudança, incrementa `dataRevision`. Todos os `useMemo` que o usam rodam de novo: o mês do calendário (`getMonthCalendarSummaries`), o período de tendências (`getPeriodAnalytics`, até 12 meses), a semana do Hoje (que consulta o mês inteiro, e até 2 meses na virada), o detalhe do treino etc. As tabs usam `freezeOnBlur` (`app/(tabs)/_layout.tsx:15`), mas o recálculo apenas fica para quando a tab volta a ter foco. As telas de Stack (Ajustes › Metas, Dados, Detalhe do treino) não são congeladas.
 7. **Causa raiz**: invalidação grossa, porque um único contador representa "algo mudou".
@@ -283,7 +283,7 @@ Não foi encontrado nenhum P0 (crash, ANR, vazamento progressivo). Também **nã
 1. **ID**: PERF-009
 2. **Título**: Sequências recalculadas do zero (O(dias de uso)) várias vezes por ação
 3. **Gravidade**: P3
-4. **Arquivo e linha**: `src/entities/goal/index.ts:235-320`; chamadas: `useHydroTempoStore.ts:327`, `hydrationSurfaces.ts:54`
+4. **Arquivo e linha**: `src/entities/goal/index.ts:235-320`; chamadas: `usePingoStore.ts:327`, `hydrationSurfaces.ts:54`
 5. **Módulo**: `entities/goal`
 6. **Descrição técnica**: lê todas as linhas de `daily_summaries` até hoje e percorre cada dia do calendário desde o primeiro uso (limite de 4.000 dias).
 7. **Causa raiz**: falta cache ou cálculo incremental.
@@ -304,7 +304,7 @@ Não foi encontrado nenhum P0 (crash, ANR, vazamento progressivo). Também **nã
 1. **ID**: PERF-010
 2. **Título**: 94 módulos do `zod` (~807 KB de fonte, 9,4% do código do bundle) avaliados no import da store
 3. **Gravidade**: P3
-4. **Arquivo e linha**: `src/app/store/useHydroTempoStore.ts:62-65` importa `clearHistorySelective`/`performFactoryReset` de `src/features/backup-restore-data/index.ts`, que importa `zod` no topo
+4. **Arquivo e linha**: `src/app/store/usePingoStore.ts:62-65` importa `clearHistorySelective`/`performFactoryReset` de `src/features/backup-restore-data/index.ts`, que importa `zod` no topo
 5. **Módulo**: store / backup
 6. **Descrição técnica**: o arquivo de backup mistura operações leves (limpar histórico, reset) com validação de importação (zod). Como a store importa o arquivo, o `zod` entra no caminho de boot.
 7. **Causa raiz**: falta separação de módulos, e os imports são estáticos.
@@ -336,7 +336,7 @@ Não foi encontrado nenhum P0 (crash, ANR, vazamento progressivo). Também **nã
 12. **Exemplo**: `npm uninstall react-hook-form @hookform/resolvers date-fns expo-image expo-glass-effect expo-web-browser expo-device expo-symbols`
 13. **Esforço**: P
 14. **Risco**: baixo (algum uso dinâmico não detectado: o build e o e2e revelam).
-15. **Validação**: build release e e2e `01-hydrotempo-full-flow.yaml` passando; comparar o tamanho do APK por ABI.
+15. **Validação**: build release e e2e `01-pingo-full-flow.yaml` passando; comparar o tamanho do APK por ABI.
 16. **Evidência**: confirmado por código.
 
 > **Atualização da Fase 5 (27/11/2026): feito.** Removidos `react-hook-form`, `@hookform/resolvers`, `date-fns`, `expo-image`, `expo-web-browser`, `expo-device` e `expo-symbols` (opcional do `expo-router`, só para abas nativas, que o app não usa). `jest-expo` foi para `devDependencies`. **`expo-glass-effect` ficou**: é dependência direta do `expo-router`, e removê-la do projeto não tiraria o módulo nativo, além de poder quebrar o autolinking com pnpm. Resultado: APK release universal de **119,0 → 113,5 MB (−4,7%)**; `expo-doctor` 20/20.

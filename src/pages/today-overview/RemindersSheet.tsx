@@ -3,7 +3,7 @@ import { Bell, BellOff, Moon, SlidersHorizontal } from '@/shared/ui/icons';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { computeHydrationReminderTimestamps } from '@/features/schedule-hydration-reminders';
 import { useFormat } from '@/shared/lib/useFormat';
@@ -34,7 +34,7 @@ export function RemindersSheet({ visible, onClose }: { visible: boolean; onClose
     saveSettings,
     pauseRemindersUntilTomorrow,
     resumeReminders,
-  } = useHydroTempoStore(
+  } = usePingoStore(
     useShallow((s) => ({
       settings: s.settings,
       nextReminderAt: s.nextReminderAt,

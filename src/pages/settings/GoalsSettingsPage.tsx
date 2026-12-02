@@ -2,7 +2,7 @@ import { ChevronRight, Droplet, Target } from '@/shared/ui/icons';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { PostWorkoutBonusMode } from '@/entities/app-settings';
 import type { WorkoutGoalType } from '@/entities/goal';
@@ -30,7 +30,7 @@ export function GoalsSettingsPage() {
     setHydrationGoal,
     saveSettings,
     saveWorkoutGoalConfig,
-  } = useHydroTempoStore(
+  } = usePingoStore(
     useShallow((s) => ({
       profile: s.profile,
       settings: s.settings,

@@ -176,7 +176,7 @@ Duas sessões de emulador: a **sessão 1** (baseline, com janela) e a **sessão 
 | Native Heap no platô de navegação | 105,1–105,4 MB | 95,9–103,6 MB | ≈ 0 a −9% (variação entre repetições) |
 | `npx expo-doctor` | 17/20 | 20/20 | — |
 | Testes automatizados | 65 | 78 | +13 |
-| e2e `01-hydrotempo-full-flow` | instável no passo do descanso | 3/3 (teste corrigido) | — |
+| e2e `01-pingo-full-flow` | instável no passo do descanso | 3/3 (teste corrigido) | — |
 
 Inicialização: baseline (sessão 1) com `TotalTime` mediano de 967 ms e warm de 123 ms; final (sessão 2) com **666 ms** e **54 ms**. **Essa melhora não é atribuível às mudanças**: na mesma sessão 2, o build da Fase 4 já tinha 696 ms antes das mudanças de inicialização da Fase 5 (03 §10). A diferença vem do ambiente.
 

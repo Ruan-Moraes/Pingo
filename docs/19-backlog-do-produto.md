@@ -1,6 +1,6 @@
 # 19 — Backlog do Produto e Matriz de Priorização (MoSCoW)
 
-Este documento organiza o backlog completo do **HydroTempo** em **8 Épicos (`EP-01` a `EP-08`)** e **32 Histórias de Usuário (`US-001` a `US-032`)**, classificando cada entrega segundo **MoSCoW**, **origem do requisito** e **rastreabilidade completa**.
+Este documento organiza o backlog completo do **Pingo** em **8 Épicos (`EP-01` a `EP-08`)** e **32 Histórias de Usuário (`US-001` a `US-032`)**, classificando cada entrega segundo **MoSCoW**, **origem do requisito** e **rastreabilidade completa**.
 
 ---
 

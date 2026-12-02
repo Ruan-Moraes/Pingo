@@ -1,6 +1,6 @@
 # 21 — Referências Científicas, Técnicas e de Produto
 
-Este documento consolida todas as fontes científicas, diretrizes oficiais de saúde/esporte, documentações técnicas de plataforma e aplicativos de mercado utilizados na fundamentação do **HydroTempo**.
+Este documento consolida todas as fontes científicas, diretrizes oficiais de saúde/esporte, documentações técnicas de plataforma e aplicativos de mercado utilizados na fundamentação do **Pingo**.
 
 ---
 

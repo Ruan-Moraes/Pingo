@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useFocusStore } from '@/app/store/useFocusStore';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import type { FocusSession } from '@/entities/focus';
 import { formatDate } from '@/shared/lib/dateFormat';
 import { addDaysToDateKey, formatMinutesOfDay, fromCalendarDateKey } from '@/shared/lib/logicalDate';
@@ -25,8 +25,8 @@ export function SessionEditorSheet({ visible, session, onClose }: { visible: boo
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const c = tokens.c;
-  const locale = useHydroTempoStore((s) => s.effectiveLocale);
-  const today = useHydroTempoStore((s) => s.todayLogicalDate);
+  const locale = usePingoStore((s) => s.effectiveLocale);
+  const today = usePingoStore((s) => s.todayLogicalDate);
   const { tasks, addManualSession, editSession, removeSession, workMin } = useFocusStore(useShallow((s) => ({
     tasks: s.tasks,
     addManualSession: s.addManualSession,

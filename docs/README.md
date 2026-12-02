@@ -1,32 +1,6 @@
-# Pingo (antigo HydroTempo) — Documentação de Produto, Requisitos e Arquitetura
+# Pingo — Documentação de produto, requisitos e arquitetura
 
-> **HydroTempo** (`HydroTempo: Treino & Água` / `HydroTempo: HIIT & Water` / `HydroTempo: HIIT y Agua`) é um aplicativo mobile multiplataforma (Android e iOS), **100% offline-first**, desenvolvido com **React Native, Expo e TypeScript** sob a arquitetura **Feature-Sliced Design (FSD)**. Ele unifica em uma única experiência coesa um **Temporizador Avançado de Treinos Intervalados** e um **Gerenciador Inteligente de Hidratação Diária**.
-
-> **Nome atualizado em 29/11/2026:** o app passou a se chamar **Pingo**, o nome do mascote do módulo Foco. Os documentos abaixo foram escritos com o nome antigo, HydroTempo. Os identificadores técnicos (`com.hydrotempo.app`, esquema `hydrotempo://`, banco `hydrotempo.db`) continuam iguais para não quebrar instalações existentes.
-
----
-
-## Status do Projeto
-
-- **Fase Atual:** Fase 1 — Planejamento, Pesquisa, Engenharia de Requisitos, UX/UI e Arquitetura de Software (Concluída — Aguardando Aprovação).
-- **Diretório do Projeto:** `/Users/ruanmoraes/Documents/Projetos/HydroTempo`
-- **Implementação de Código:** Bloqueada intencionalmente nesta fase até aprovação formal desta documentação.
-
----
-
-## Por que o nome "HydroTempo"?
-
-A escolha do nome **HydroTempo** atende simultaneamente a critérios de **branding**, **memorabilidade internacional** e **SEO / ASO (App Store Optimization)**:
-
-1. **Semântica imediata da proposta de valor única:** combina `Hydro` (hidratação, água, recuperação) + `Tempo` (ritmo de treino, temporizador de intervalos, cadência musical/esportiva).
-2. **Trilíngue nativo sem fricção fonética:** funciona com grafia idêntica e pronúncia natural nos três idiomas suportados pelo produto (**Português do Brasil**, **Inglês** e **Espanhol**).
-3. **Otimização para lojas de aplicativos (ASO/SEO):** permite títulos compostos dentro do limite de 30 caracteres da Apple App Store e Google Play Store com palavras-chave de alto volume de busca:
-   - **PT-BR:** `HydroTempo: Treino & Água` (25 caracteres)
-   - **EN-US:** `HydroTempo: HIIT & Water` (24 caracteres)
-   - **ES-ES:** `HydroTempo: HIIT y Agua` (23 caracteres)
-4. **Ausência de colisão direta:** diferentemente de nomes saturados como *HydroPace*, *AquaPulse* ou *Tabata Timer*, **HydroTempo** possui identidade própria e domínio semântico claro para um produto híbrido.
-
----
+Pingo é um aplicativo para Android e iOS que reúne sessões de foco com Pomodoro, acompanhamento de hidratação e temporizadores de treino. Os recursos principais funcionam offline. O app usa React Native, Expo, TypeScript e a arquitetura Feature-Sliced Design.
 
 ## Mapa da Documentação
 

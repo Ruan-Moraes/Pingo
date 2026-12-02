@@ -1,6 +1,6 @@
 # 12 — Diretrizes de UX/UI e Design System
 
-Este documento estabelece a identidade visual unificada, o sistema de tokens semânticos, as regras tipográficas, a ergonomia de uso com uma mão e os padrões de acessibilidade do **HydroTempo**.
+Este documento estabelece a identidade visual unificada, o sistema de tokens semânticos, as regras tipográficas, a ergonomia de uso com uma mão e os padrões de acessibilidade do **Pingo**.
 
 ---
 

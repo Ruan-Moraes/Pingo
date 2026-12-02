@@ -14,7 +14,7 @@ No **Expo Router**, todo arquivo dentro do diretório de rotas `app/` é automat
 - Todo o código da aplicação reside em **`/src`** organizado rigorosamente nas **6 camadas canônicas do FSD**:
 
 ```text
-HydroTempo/
+Pingo/
 ├── app/                                  # [Expo Router] Apenas arquivos de rota finos (sem regra de negócio)
 │   ├── _layout.tsx                       # Delega para @/app/providers/AppRootProvider
 │   ├── onboarding.tsx                    # Renderiza <OnboardingPage />

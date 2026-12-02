@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { getMonthCalendarSummaries, type CalendarDaySummary } from '@/entities/goal';
 import { addDaysToDateKey, fromCalendarDateKey } from '@/shared/lib/logicalDate';
 import { formatDate } from '@/shared/lib/dateFormat';
@@ -16,11 +16,11 @@ export interface WeekDay {
 
 /** Current week (respecting first day of week) with each day's workout state. */
 export function useWeekStrip(): WeekDay[] {
-  const today = useHydroTempoStore((s) => s.todayLogicalDate);
-  const firstDay = useHydroTempoStore((s) => s.settings.firstDayOfWeek);
-  const locale = useHydroTempoStore((s) => s.effectiveLocale);
-  const restMask = useHydroTempoStore((s) => s.workoutGoalProgress.goal.restDaysMask);
-  const revision = useHydroTempoStore((s) => s.dataRevision);
+  const today = usePingoStore((s) => s.todayLogicalDate);
+  const firstDay = usePingoStore((s) => s.settings.firstDayOfWeek);
+  const locale = usePingoStore((s) => s.effectiveLocale);
+  const restMask = usePingoStore((s) => s.workoutGoalProgress.goal.restDaysMask);
+  const revision = usePingoStore((s) => s.dataRevision);
 
   return useMemo(() => {
     return readAt(revision, () => {

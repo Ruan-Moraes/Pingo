@@ -3,7 +3,7 @@ import { AlertTriangle, Check, Database, Lock, RotateCcw, Share2, Trash2, X } fr
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getLocalDataStats } from '@/features/backup-restore-data/local';
 import { loadBackupModule } from '@/features/backup-restore-data/lazy';
@@ -24,7 +24,7 @@ export function DataManagementSettingsPage() {
   const c = tokens.c;
   const f = useFormat();
   const island = useIsland();
-  const { settings, dataRevision, refreshAll, reconcileNotificationsNow, resetSettingsToDefault, clearHistoryOnly, factoryResetAll } = useHydroTempoStore(
+  const { settings, dataRevision, refreshAll, reconcileNotificationsNow, resetSettingsToDefault, clearHistoryOnly, factoryResetAll } = usePingoStore(
     useShallow((s) => ({
       settings: s.settings,
       dataRevision: s.dataRevision,

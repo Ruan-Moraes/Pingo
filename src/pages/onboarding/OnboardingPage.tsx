@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { ActivityLevel, BiologicalSex } from '@/entities/user-profile';
 import { calculateScientificHydrationGoal } from '@/features/calculate-hydration-goal';
@@ -35,7 +35,7 @@ export function OnboardingPage() {
   const router = useRouter();
   const { tokens } = useTheme();
   const c = tokens.c;
-  const { profile, settings, effectiveLocale, saveProfile, saveSettings, setHydrationGoal, saveWorkoutGoalConfig } = useHydroTempoStore(
+  const { profile, settings, effectiveLocale, saveProfile, saveSettings, setHydrationGoal, saveWorkoutGoalConfig } = usePingoStore(
     useShallow((s) => ({
       profile: s.profile,
       settings: s.settings,

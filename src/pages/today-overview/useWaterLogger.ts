@@ -1,7 +1,7 @@
 import { Check } from '@/shared/ui/icons';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import type { BeverageType, HydrationContainer } from '@/entities/hydration-log';
 import { useFormat } from '@/shared/lib/useFormat';
 import { triggerHaptic } from '@/shared/ui/primitives';
@@ -18,10 +18,10 @@ export function useWaterLogger() {
 
   const announce = useCallback(
     (id: string, volumeMl: number, bev: BeverageType, wasMet: boolean) => {
-      const s = useHydroTempoStore.getState();
+      const s = usePingoStore.getState();
       const h = s.todayHydration;
       const haptics = s.settings.vibrationEnabled;
-      const undo = () => useHydroTempoStore.getState().removeHydrationEntry(id);
+      const undo = () => usePingoStore.getState().removeHydrationEntry(id);
       if (!wasMet && h.goalMet) {
         triggerHaptic('success', haptics);
         island.show({
@@ -49,7 +49,7 @@ export function useWaterLogger() {
 
   const logContainer = useCallback(
     (ct: HydrationContainer, bev?: BeverageType) => {
-      const s = useHydroTempoStore.getState();
+      const s = usePingoStore.getState();
       const wasMet = s.todayHydration.goalMet;
       const beverage = bev ?? ct.defaultBeverageType;
       const id =
@@ -63,7 +63,7 @@ export function useWaterLogger() {
 
   const logCustom = useCallback(
     (ml: number, bev: BeverageType, when?: { logicalDate: string; loggedAtIso: string } | null) => {
-      const s = useHydroTempoStore.getState();
+      const s = usePingoStore.getState();
       const wasMet = s.todayHydration.goalMet;
       const id = s.logCustomWater({
         value: ml,

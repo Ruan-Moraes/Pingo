@@ -33,7 +33,7 @@ Conforme exigido nas seções 3, 10 e 12, este documento avalia rigorosamente a 
 
 ### 2.2. Controle de Volume e *Audio Ducking*
 - **Limitação Real de SO:** nem iOS nem Android permitem (ou recomendam nas diretrizes de UX) que um app altere arbitrariamente o volume mestre de hardware do sistema sem ação nos botões físicos do usuário, especialmente no iOS (`MPVolumeView`).
-- **Solução honesta (`RF-TRN-011`):** a configuração de "Volume dos Alertas" controla o **ganho relativo (`0.1` a `1.0`) dos players internos do HydroTempo** em relação ao volume de mídia atual do aparelho (ex.: música do Spotify em `100%` e apito do timer ajustado para `70%` para não assustar nos fones de ouvido!).
+- **Solução honesta (`RF-TRN-011`):** a configuração de "Volume dos Alertas" controla o **ganho relativo (`0.1` a `1.0`) dos players internos do Pingo** em relação ao volume de mídia atual do aparelho (ex.: música do Spotify em `100%` e apito do timer ajustado para `70%` para não assustar nos fones de ouvido!).
 - **Prevenção de *Permanent Ducking* (`RN-019`):** uso explícito de `setAudioModeAsync({ interruptionMode: 'duckOthers' })` milissegundos antes do cue e retorno garantido a `mixWithOthers` nos handlers `onDone`, `onStopped`, `onError` e em um *watchdog* de `6s`.
 
 **Status de Viabilidade:** **Totalmente Viável** com as salvaguardas documentadas.
@@ -59,7 +59,7 @@ Conforme exigido nas seções 3, 10 e 12, este documento avalia rigorosamente a 
 
 ## 4. Resumo Consolidado de Decisões Técnicas e Alternativas Questionadas
 
-| Ponto Questionado / Risco | Por que a Abordagem Ingênua Falharia | Decisão Fundamentada no HydroTempo |
+| Ponto Questionado / Risco | Por que a Abordagem Ingênua Falharia | Decisão Fundamentada no Pingo |
 |---|---|---|
 | Contar tempo do treino com `setInterval(() => setSec(s => s - 1), 1000)` | Deriva de `3s a 15s` por hora em primeiro plano e **congela completamente** ao bloquear a tela. | Motor baseado em timestamps monotônicos/absolutos (`RN-006`) + reconciliação `AppState`. |
 | Agendar lembretes infinitos repetitivos (`repeats: true` a cada 90 min) | Toca de madrugada enquanto o usuário dorme e continua tocando após bater 100% da meta do dia! | Pré-computação determinística de **janela deslizante de até 48 timestamps exatos** respeitando vigília, *Quiet Hours* e meta atingida (`RN-015`, `RN-016`). |

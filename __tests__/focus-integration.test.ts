@@ -31,7 +31,7 @@ jest.mock('expo-crypto', () => ({
 }));
 
 import { useFocusStore } from '@/app/store/useFocusStore';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import {
   addCompanionCoins,
   computeFocusStreak,
@@ -251,7 +251,7 @@ describe('Focus module — store flow', () => {
     db = memoryDb();
     setDatabaseAdapterForTesting(db);
     runMigrationsAndSeed(db, 'pt-BR');
-    useHydroTempoStore.getState().refreshAll();
+    usePingoStore.getState().refreshAll();
     // Each test starts with no saved cycle (the key-value store is in memory under Jest).
     kvStore.remove(KV_KEYS.ACTIVE_FOCUS_CHECKPOINT);
     useFocusStore.setState({ ready: false });
@@ -289,8 +289,8 @@ describe('Focus module — store flow', () => {
 
   it('pauses itself when a workout starts', () => {
     useFocusStore.getState().start();
-    useHydroTempoStore.setState({ activePlan: {} as never });
+    usePingoStore.setState({ activePlan: {} as never });
     expect(useFocusStore.getState().snapshot.state).toBe('PAUSED');
-    useHydroTempoStore.setState({ activePlan: null });
+    usePingoStore.setState({ activePlan: null });
   });
 });

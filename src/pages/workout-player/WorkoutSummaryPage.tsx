@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getSessionById } from '@/entities/workout-session';
 import { useFormat } from '@/shared/lib/useFormat';
@@ -43,7 +43,7 @@ export function WorkoutSummaryPage() {
     applyPostWorkoutWaterBonus,
     undoPostWorkoutWaterBonus,
     saveWorkout,
-  } = useHydroTempoStore(
+  } = usePingoStore(
     useShallow((s) => ({
       settings: s.settings,
       workouts: s.workouts,

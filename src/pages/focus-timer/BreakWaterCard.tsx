@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { useFocusStore } from '@/app/store/useFocusStore';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import type { HydrationContainer } from '@/entities/hydration-log';
 import { useWaterLogger } from '@/pages/today-overview/useWaterLogger';
 import { useFormat } from '@/shared/lib/useFormat';
@@ -20,7 +20,7 @@ export function BreakWaterCard({ loggedMl }: { loggedMl: number }) {
   const { tokens } = useTheme();
   const c = tokens.c;
   const f = useFormat();
-  const containers = useHydroTempoStore((s) => s.containers);
+  const containers = usePingoStore((s) => s.containers);
   const { logContainer } = useWaterLogger();
   const noteBreakWater = useFocusStore((s) => s.noteBreakWater);
 

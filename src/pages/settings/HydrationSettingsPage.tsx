@@ -3,7 +3,7 @@ import { Bell, BellOff, Coffee, CupSoda } from '@/shared/ui/icons';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { ReminderStrategy } from '@/entities/app-settings';
 import { computeHydrationReminderTimestamps, sendTestHydrationNotification } from '@/features/schedule-hydration-reminders';
@@ -33,7 +33,7 @@ export function HydrationSettingsPage() {
     containers,
     todayHydration: h,
     saveSettings,
-  } = useHydroTempoStore(
+  } = usePingoStore(
     useShallow((s) => ({
       settings: s.settings,
       nextReminderAt: s.nextReminderAt,

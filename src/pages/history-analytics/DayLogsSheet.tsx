@@ -2,7 +2,7 @@ import { Coffee, Droplet, X } from '@/shared/ui/icons';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getHydrationProgressForDate, type HydrationLog } from '@/entities/hydration-log';
 import { useFormat } from '@/shared/lib/useFormat';
@@ -14,7 +14,7 @@ export function DayLogsSheet({ visible, dateKey, onClose }: { visible: boolean; 
   const { t } = useTranslation();
   const f = useFormat();
   const island = useIsland();
-  const { dataRevision, removeHydrationEntry, editHydrationEntry } = useHydroTempoStore(
+  const { dataRevision, removeHydrationEntry, editHydrationEntry } = usePingoStore(
     useShallow((s) => ({
       dataRevision: s.dataRevision,
       removeHydrationEntry: s.removeHydrationEntry,

@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import { calculateBlocksTotalDurationMs } from '@/entities/workout';
 import { getSessionsForWorkout } from '@/entities/workout-session';
@@ -28,7 +28,7 @@ export function WorkoutDetailPage() {
   const island = useIsland();
   const insets = useSafeAreaInsets();
   const summary = useBlockSummary();
-  const { workouts, dataRevision, toggleFavorite, cloneWorkout, removeWorkout, prepareWorkoutExecution } = useHydroTempoStore(
+  const { workouts, dataRevision, toggleFavorite, cloneWorkout, removeWorkout, prepareWorkoutExecution } = usePingoStore(
     useShallow((s) => ({
       workouts: s.workouts,
       dataRevision: s.dataRevision,

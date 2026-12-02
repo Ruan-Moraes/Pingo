@@ -1,6 +1,6 @@
 # 01 — Diagnóstico geral
 
-Auditoria de performance do HydroTempo, realizada em 27/11/2026 sobre a branch `redesign/v2` (commit base `3f81f7c` + working tree). **Esta etapa não alterou código-fonte**: só gerou diagnóstico, baseline e plano.
+Auditoria de performance do Pingo, realizada em 27/11/2026 sobre a branch `redesign/v2` (commit base `3f81f7c` + working tree). **Esta etapa não alterou código-fonte**: só gerou diagnóstico, baseline e plano.
 
 ## Resumo executivo
 
@@ -20,7 +20,7 @@ Durante o treino, o app consome **~9–12% de um núcleo**, contra 1,5% em repou
 
 ### Limitação principal
 
-As medições usaram **emulador Android (Android 17, arm64, 4 GB, 60 Hz) e simulador iOS em build release**, por escolha do usuário. O emulador desenha frames de forma lenta por conta própria: **o app de Ajustes do sistema tem 84,5% de frames "janky" no mesmo emulador**, contra 54–78% no HydroTempo. Por isso, os números de FPS e jank **não servem como medida absoluta** e foram usados só para comparação relativa. Memória, threads, CPU por janela, tempo de inicialização e tamanho de bundle são confiáveis **para comparar antes e depois no mesmo ambiente**, mas não representam aparelhos físicos. Detalhes em [03](03-profiling-e-baseline.md).
+As medições usaram **emulador Android (Android 17, arm64, 4 GB, 60 Hz) e simulador iOS em build release**, por escolha do usuário. O emulador desenha frames de forma lenta por conta própria: **o app de Ajustes do sistema tem 84,5% de frames "janky" no mesmo emulador**, contra 54–78% no Pingo. Por isso, os números de FPS e jank **não servem como medida absoluta** e foram usados só para comparação relativa. Memória, threads, CPU por janela, tempo de inicialização e tamanho de bundle são confiáveis **para comparar antes e depois no mesmo ambiente**, mas não representam aparelhos físicos. Detalhes em [03](03-profiling-e-baseline.md).
 
 ## Resultado da implementação (Fases 1–6, 27/11/2026)
 
@@ -45,7 +45,7 @@ Medido em release no emulador Android. CPU e frames só foram comparados dentro 
 | React Compiler | ligado (`app.json → experiments.reactCompiler`) |
 | Animação / gestos | Reanimated 4.7.1 + Worklets 0.13 / Gesture Handler 3.3 |
 | Navegação | expo-router 58 (raiz `./app`), Stack + Tabs com `freezeOnBlur` |
-| Estado | zustand 5 (store única `src/app/store/useHydroTempoStore.ts`, 747 linhas) |
+| Estado | zustand 5 (store única `src/app/store/usePingoStore.ts`, 747 linhas) |
 | Persistência | expo-sqlite síncrono (WAL) + `expo-sqlite/kv-store` |
 | Organização | Feature-Sliced Design: `app/` (rotas) → `src/pages` → `src/features` → `src/entities` → `src/shared` |
 | Nativo | CNG (`android/` e `ios/` gerados e ignorados pelo git), plugin local `withHighRefreshRate`, widgets (`expo-widgets`), notificações com tarefa em segundo plano |

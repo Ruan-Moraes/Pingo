@@ -1,6 +1,6 @@
 # 03 — Requisitos Funcionais
 
-Este documento cataloga todos os **Requisitos Funcionais (`RF-*`)** do **HydroTempo**, padronizados conforme a seção 14.1 e classificados segundo a metodologia **MoSCoW** (`Must Have`, `Should Have`, `Could Have`, `Won't Have nesta versão`) e sua **origem** (`Solicitado`, `Referência`, `Melhoria Proposta`, `Opcional` e/ou `Validação Técnica`).
+Este documento cataloga todos os **Requisitos Funcionais (`RF-*`)** do **Pingo**, padronizados conforme a seção 14.1 e classificados segundo a metodologia **MoSCoW** (`Must Have`, `Should Have`, `Could Have`, `Won't Have nesta versão`) e sua **origem** (`Solicitado`, `Referência`, `Melhoria Proposta`, `Opcional` e/ou `Validação Técnica`).
 
 ---
 
@@ -193,7 +193,7 @@ Este documento cataloga todos os **Requisitos Funcionais (`RF-*`)** do **HydroTe
 
 ### RF-TRN-018 — Compartilhamento Local de Preset de Treino via Arquivo
 - **Título:** Exportar e importar um treino individual via arquivo JSON offline.
-- **Descrição:** Permitir exportar um treino específico em um arquivo `.hydrotempo-workout.json` pelo menu nativo de compartilhamento local (*AirDrop*, *Quick Share*, arquivos locais) e importar presets compatíveis validados via Zod.
+- **Descrição:** Permitir exportar um treino específico em um arquivo `.pingo-workout.json` pelo menu nativo de compartilhamento local (*AirDrop*, *Quick Share*, arquivos locais) e importar presets compatíveis validados via Zod.
 - **Justificativa:** Permite compartilhar treinos entre amigos ou dispositivos próprios sem servidor em nuvem.
 - **Origem:** Opcional / Melhoria inspirada no *Seconds*.
 - **Prioridade:** Could Have.
@@ -438,7 +438,7 @@ Este documento cataloga todos os **Requisitos Funcionais (`RF-*`)** do **HydroTe
 
 ### RF-CFG-009 — Backup Completo Local e Restauração Validada
 - **Título:** Gerar arquivo de backup completo offline e restaurar dados com validação rigorosa de integridade.
-- **Descrição:** Permitir exportar todo o estado do aplicativo (perfil, configurações, treinos, blocos, recipientes, metas e histórico completo) em um arquivo local estruturado `.hydrotempo-backup.json` (contendo `schemaVersion`, `createdAt`, `appVersion` e hash/checksum SHA-256 de integridade) salvo via seletor de arquivos/compartilhamento local do dispositivo, e importar/restaurar backups válidos em transação atômica *all-or-nothing* após confirmação explícita do usuário.
+- **Descrição:** Permitir exportar todo o estado do aplicativo (perfil, configurações, treinos, blocos, recipientes, metas e histórico completo) em um arquivo local estruturado `pingo-backup-AAAA-MM-DD.json` (contendo `schemaVersion`, `createdAt`, `appVersion` e hash/checksum SHA-256 de integridade) salvo via seletor de arquivos/compartilhamento local do dispositivo, e importar/restaurar backups válidos em transação atômica *all-or-nothing* após confirmação explícita do usuário.
 - **Justificativa:** Como não há nuvem, o backup local é vital para troca de aparelho ou proteção contra perda do dispositivo.
 - **Origem:** Solicitado explicitamente.
 - **Prioridade:** Must Have.
@@ -563,7 +563,7 @@ Este documento cataloga todos os **Requisitos Funcionais (`RF-*`)** do **HydroTe
 ### RF-HIS-009 — Indicador Analítico de Correlação Treino × Hidratação
 - **Título:** Exibir comparativo local de ingestão média de água em dias com treino vs. dias sem treino.
 - **Descrição:** Na tela de Estatísticas, calcular e exibir um card comparativo objetivo mostrando a média de consumo de líquidos e taxa de batimento de meta nos dias em que houve treino realizado versus nos dias sem treino no período selecionado.
-- **Justificativa:** Reforça a proposta única do **HydroTempo** mostrando ao usuário se ele está repondo adequadamente a água nos dias em que treina.
+- **Justificativa:** Reforça a proposta única do **Pingo** mostrando ao usuário se ele está repondo adequadamente a água nos dias em que treina.
 - **Origem:** Melhoria Proposta.
 - **Prioridade:** Could Have.
 - **Regras de Negócio:** `RN-011`.

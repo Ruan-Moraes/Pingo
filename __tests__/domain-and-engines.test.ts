@@ -46,7 +46,7 @@ function collectLeafKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   return keys.sort();
 }
 
-describe('HydroTempo — Core Domain, Engines & Business Rules Suite', () => {
+describe('Pingo — Core Domain, Engines & Business Rules Suite', () => {
   describe('RN-001 & RN-002: Canonical Units & Round-Trip Fidelity (CA-037)', () => {
     it('preserves exact user values across repeated unit toggles without rounding drift', () => {
       const eightOzMl = volumeToCanonicalMl(8, 'fl_oz');
@@ -372,7 +372,7 @@ describe('HydroTempo — Core Domain, Engines & Business Rules Suite', () => {
       expect(wrongHeader).toEqual({ ok: false, reason: 'UNRECOGNIZED_HEADER' });
 
       const futureVer = await validateAndRestoreBackupJson(
-        JSON.stringify({ magic: 'HYDROTEMPO_BACKUP', formatVersion: 99 }),
+        JSON.stringify({ magic: 'PINGO_BACKUP', formatVersion: 99 }),
       );
       expect(futureVer).toEqual({ ok: false, reason: 'UNSUPPORTED_FUTURE_VERSION' });
     });

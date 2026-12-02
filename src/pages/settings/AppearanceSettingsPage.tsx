@@ -2,7 +2,7 @@ import { Check, Droplet, Info, Plus } from '@/shared/ui/icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, TextInput, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { AppSettings } from '@/entities/app-settings';
 import { font, radius } from '@/shared/theme/scale';
@@ -47,7 +47,7 @@ export function AppearanceSettingsPage() {
   const { tokens, scheme } = useTheme();
   const c = tokens.c;
   const island = useIsland();
-  const { settings, saveSettings } = useHydroTempoStore(useShallow((s) => ({ settings: s.settings, saveSettings: s.saveSettings })));
+  const { settings, saveSettings } = usePingoStore(useShallow((s) => ({ settings: s.settings, saveSettings: s.saveSettings })));
   const [hexOpen, setHexOpen] = useState(!!settings.customPrimaryHex);
   const [hex, setHex] = useState(settings.customPrimaryHex ?? '');
   const ratio = getContrastRatio(c.accent, c.onAccent);

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { formatVolumeSmart } from './units';
 import { formatDate } from '@/shared/lib/dateFormat';
 
@@ -7,8 +7,8 @@ import { formatDate } from '@/shared/lib/dateFormat';
 export { formatVolumeSmart };
 
 export function useFormat() {
-  const unit = useHydroTempoStore((s) => s.settings.volumeUnit);
-  const locale = useHydroTempoStore((s) => s.effectiveLocale);
+  const unit = usePingoStore((s) => s.settings.volumeUnit);
+  const locale = usePingoStore((s) => s.effectiveLocale);
   return useMemo(() => {
     const time = (d: Date) => formatDate(d, locale, { hour: '2-digit', minute: '2-digit' });
     return {

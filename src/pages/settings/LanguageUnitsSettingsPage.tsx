@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { LocaleMode } from '@/shared/i18n';
 import { formatVolumeSmart } from '@/shared/lib/useFormat';
@@ -100,7 +100,7 @@ export function LanguageUnitsSettingsPage() {
   const { t } = useTranslation();
   const { tokens } = useTheme();
   const c = tokens.c;
-  const { settings, todayHydration, effectiveLocale, saveSettings } = useHydroTempoStore(
+  const { settings, todayHydration, effectiveLocale, saveSettings } = usePingoStore(
     useShallow((s) => ({
       settings: s.settings,
       todayHydration: s.todayHydration,

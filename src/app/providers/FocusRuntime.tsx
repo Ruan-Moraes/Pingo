@@ -2,9 +2,9 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useFocusStore } from '@/app/store/useFocusStore';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 
-const KEEP_AWAKE_TAG = 'hydrotempo-focus';
+const KEEP_AWAKE_TAG = 'pingo-focus';
 
 /**
  * Drives the focus cycle while the app is alive, whatever tab is on screen: ticks once a second while a
@@ -12,7 +12,7 @@ const KEEP_AWAKE_TAG = 'hydrotempo-focus';
  * screen on when asked. Mounted only while the Focus module is enabled.
  */
 export function FocusRuntime() {
-  const isReady = useHydroTempoStore((s) => s.isReady);
+  const isReady = usePingoStore((s) => s.isReady);
   const running = useFocusStore((s) => s.snapshot.state === 'RUNNING');
   const active = useFocusStore((s) => s.snapshot.state !== 'IDLE');
   const keepAwake = useFocusStore((s) => s.settings.keepAwake);

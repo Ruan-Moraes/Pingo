@@ -10,7 +10,7 @@ import { FocusRuntime } from './FocusRuntime';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { redrawHydroWidgets } from '@/features/home-screen-widget';
 import '@/shared/i18n';
 import { AppThemeProvider, useTheme } from '@/shared/theme/ThemeContext';
@@ -20,8 +20,8 @@ function NavigationContent() {
   const { tokens, scheme } = useTheme();
   const router = useRouter();
   const segments = useSegments();
-  const isReady = useHydroTempoStore((s) => s.isReady);
-  const onboardingCompleted = useHydroTempoStore((s) => s.settings.onboardingCompleted);
+  const isReady = usePingoStore((s) => s.isReady);
+  const onboardingCompleted = usePingoStore((s) => s.settings.onboardingCompleted);
   const reduceMotion = useReducedMotion();
   const navigationTheme = useMemo(() => buildNavigationTheme(tokens, scheme), [tokens, scheme]);
   const stackOptions = useMemo(() => stackScreenOptions(tokens.c.canvas, reduceMotion), [tokens.c.canvas, reduceMotion]);
@@ -42,10 +42,10 @@ function NavigationContent() {
   }, [isReady, onboardingCompleted, segments, router]);
 
   // A tapped notification opens the screen it belongs to, once navigation is ready.
-  const pendingNotificationOpen = useHydroTempoStore((s) => s.pendingNotificationOpen);
+  const pendingNotificationOpen = usePingoStore((s) => s.pendingNotificationOpen);
   useEffect(() => {
     if (!isReady || !onboardingCompleted || !pendingNotificationOpen) return;
-    const { activePlan, clearPendingNotificationOpen } = useHydroTempoStore.getState();
+    const { activePlan, clearPendingNotificationOpen } = usePingoStore.getState();
     clearPendingNotificationOpen();
     if (pendingNotificationOpen === 'workout') {
       // The player is already on screen while a plan runs; otherwise show the workouts tab.
@@ -97,7 +97,7 @@ function NavigationContent() {
 
 export function AppRootProvider() {
   // Only the theme inputs: subscribing to the whole store re-rendered (and re-themed) the entire app on every change.
-  const theme = useHydroTempoStore(
+  const theme = usePingoStore(
     useShallow((s) => ({
       themeMode: s.settings.themeMode,
       paletteId: s.settings.paletteId,
@@ -111,9 +111,9 @@ export function AppRootProvider() {
       timerDoneHex: s.settings.timerDoneHex,
     })),
   );
-  const bootstrap = useHydroTempoStore((s) => s.bootstrap);
-  const refreshAll = useHydroTempoStore((s) => s.refreshAll);
-  const reconcileNotificationsNow = useHydroTempoStore((s) => s.reconcileNotificationsNow);
+  const bootstrap = usePingoStore((s) => s.bootstrap);
+  const refreshAll = usePingoStore((s) => s.refreshAll);
+  const reconcileNotificationsNow = usePingoStore((s) => s.reconcileNotificationsNow);
   const themeMode = theme.themeMode;
   // useShallow keeps `theme` referentially stable while its fields are equal, so this only rebuilds on real changes.
   const preferences = useMemo(() => {
@@ -128,7 +128,7 @@ export function AppRootProvider() {
   // Reconcile logical day rollover & notification window whenever app returns to foreground (`RN-014`, `RN-026`)
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && useHydroTempoStore.getState().isReady) {
+      if (state === 'active' && usePingoStore.getState().isReady) {
         refreshAll();
         void reconcileNotificationsNow();
       }

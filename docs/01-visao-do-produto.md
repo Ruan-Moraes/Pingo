@@ -2,7 +2,7 @@
 
 ## 1. Declaração de Visão
 
-Para praticantes de atividades físicas e pessoas que buscam construir hábitos consistentes de saúde sem abrir mão da privacidade, o **HydroTempo** é um assistente pessoal mobile **100% offline** que une um **temporizador de treinos intervalados de alta precisão** e um **sistema inteligente de acompanhamento de hidratação**. Diferentemente de aplicativos fragmentados, cheios de anúncios invasivos, assinaturas obrigatórias ou dependentes de contas na nuvem, o **HydroTempo** integra ritmo de exercício e reposição hídrica em uma única experiência fluida, personalizável e cientificamente fundamentada.
+Para praticantes de atividades físicas e pessoas que buscam construir hábitos consistentes de saúde sem abrir mão da privacidade, o **Pingo** é um assistente pessoal mobile **100% offline** que une um **temporizador de treinos intervalados de alta precisão** e um **sistema inteligente de acompanhamento de hidratação**. Diferentemente de aplicativos fragmentados, cheios de anúncios invasivos, assinaturas obrigatórias ou dependentes de contas na nuvem, o **Pingo** integra ritmo de exercício e reposição hídrica em uma única experiência fluida, personalizável e cientificamente fundamentada.
 
 ---
 
@@ -18,7 +18,7 @@ Atualmente, quem treina regularmente (HIIT, Tabata, calistenia, musculação, pu
 
 ## 3. A Solução Unificada (Não "Dois Apps em Um")
 
-O **HydroTempo** nasce com arquitetura e design concebidos desde o primeiro dia como **um único produto coeso**:
+O **Pingo** nasce com arquitetura e design concebidos desde o primeiro dia como **um único produto coeso**:
 
 - **Fonte Única de Verdade do Perfil (`RF-CFG-002`):** peso, sexo biológico, idade, rotina de vigília (acordar/dormir) e nível de atividade são configurados uma única vez e alimentam tanto o cálculo basal de hidratação quanto os ajustes dinâmicos em dias de treino.
 - **Consciência Mútua de Contexto (`RF-HID-012`, `RF-HID-013`):**

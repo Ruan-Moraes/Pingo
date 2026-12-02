@@ -2,7 +2,7 @@ import { Droplet, User } from '@/shared/ui/icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
-import { useHydroTempoStore } from '@/app/store/useHydroTempoStore';
+import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { ActivityLevel, BiologicalSex } from '@/entities/user-profile';
 import type { DayRolloverMode } from '@/shared/lib/logicalDate';
@@ -21,7 +21,7 @@ export function ProfileSettingsPage() {
   const { tokens } = useTheme();
   const c = tokens.c;
   const f = useFormat();
-  const { profile, settings, todayHydration, saveProfile } = useHydroTempoStore(
+  const { profile, settings, todayHydration, saveProfile } = usePingoStore(
     useShallow((s) => ({
       profile: s.profile,
       settings: s.settings,

@@ -19,7 +19,7 @@ Os scripts e fluxos usados estão descritos em [05 §2](05-prevencao-de-regresso
 ### 1.1 Limitações (leia antes dos números)
 
 1. **Não houve dispositivo físico** (decisão do usuário). Números absolutos de FPS, bateria, térmica e ANR não representam aparelhos reais.
-2. **O jank do emulador está contaminado pela GPU emulada.** Calibração: o app **Ajustes do sistema** (`com.android.settings`), rolado 20× no mesmo emulador, teve **84,55% de frames janky**, P50 de 65 ms, e 183 de 220 frames com "Slow issue draw commands". O HydroTempo ficou **melhor** que o app do sistema em todos os cenários. Conclusão: os números de `gfxinfo` servem **só para comparar antes e depois no mesmo emulador**, nunca como diagnóstico absoluto de jank. Por isso, nenhum problema de FPS foi classificado como confirmado.
+2. **O jank do emulador está contaminado pela GPU emulada.** Calibração: o app **Ajustes do sistema** (`com.android.settings`), rolado 20× no mesmo emulador, teve **84,55% de frames janky**, P50 de 65 ms, e 183 de 220 frames com "Slow issue draw commands". O Pingo ficou **melhor** que o app do sistema em todos os cenários. Conclusão: os números de `gfxinfo` servem **só para comparar antes e depois no mesmo emulador**, nunca como diagnóstico absoluto de jank. Por isso, nenhum problema de FPS foi classificado como confirmado.
 3. **Simulador iOS** roda na CPU do Mac (M4) e sem limites de memória do iOS real. Percentuais de CPU não são comparáveis com o Android nem com um iPhone.
 4. **Tempo de JS por interação (ms por toque)**, duração de render e GC do Hermes **não foram medidos**: exigem perfil de CPU do Hermes / React Profiler num build de profiling. O procedimento está na §5. Os itens que dependem disso estão como "custo hipótese" em 02.
 5. **Bateria**: não medida (o emulador não fornece dados significativos). Usamos CPU por janela e frames contínuos como indicadores.
@@ -223,7 +223,7 @@ Amostragem a cada ~1 s no build de **baseline**, já na sessão nova, durante o 
 
 Na primeira versão, com `remove()` em vez de `release()`, 10 s depois do treino ainda havia **17 Loader + 9 Playback + 9 AudioTrack**. Isso mostrou que `remove()` não libera o player nativo (ver 02, PERF-002).
 
-**Regressão funcional**: `npx tsc --noEmit` OK, `npx expo lint` OK, `jest` 65/65, e2e `01-hydrotempo-full-flow.yaml` **passou** no release Android. A primeira execução falhou no último passo (`intra-workout-water-btn`): o botão estava visível, mas o descanso de 10 s acabou enquanto o Maestro tirava o screenshot anterior. Isso é timing do emulador, não regressão, e a segunda execução passou inteira. **Precisão sonora dos cues não foi verificada de ouvido** (sem áudio audível no ambiente de automação): falta o teste manual previsto no critério.
+**Regressão funcional**: `npx tsc --noEmit` OK, `npx expo lint` OK, `jest` 65/65, e2e `01-pingo-full-flow.yaml` **passou** no release Android. A primeira execução falhou no último passo (`intra-workout-water-btn`): o botão estava visível, mas o descanso de 10 s acabou enquanto o Maestro tirava o screenshot anterior. Isso é timing do emulador, não regressão, e a segunda execução passou inteira. **Precisão sonora dos cues não foi verificada de ouvido** (sem áudio audível no ambiente de automação): falta o teste manual previsto no critério.
 
 ### 6.4 iOS
 
@@ -264,7 +264,7 @@ Tentativa descartada no meio do caminho: medir a largura real da barra com `onLa
 
 ### 7.4 Verificação funcional
 
-`tsc` OK, `lint` OK, `jest` 65/65, e2e `01-hydrotempo-full-flow.yaml` passou na primeira execução (release Android). iOS não foi medido (driver do Maestro iOS ainda com timeout; 03 §6.4).
+`tsc` OK, `lint` OK, `jest` 65/65, e2e `01-pingo-full-flow.yaml` passou na primeira execução (release Android). iOS não foi medido (driver do Maestro iOS ainda com timeout; 03 §6.4).
 
 ## 8. Fase 3 (27/11/2026, noite)
 
