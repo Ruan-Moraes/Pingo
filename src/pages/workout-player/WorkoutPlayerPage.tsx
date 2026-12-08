@@ -203,6 +203,7 @@ export function WorkoutPlayerPage() {
     audioEngine.preload(['beep', 'whistle', 'bell', 'soft', 'rest', 'transition', 'complete', 'droplet']);
     const engine = engineRef.current;
     if (resumingCheckpoint) {
+      // Cues for time that already passed are not replayed; the snapshot shows where the workout is.
       engine.restoreFromCheckpoint(resumingCheckpoint, true);
       setSnapshot(engine.getSnapshot());
     } else {
@@ -369,9 +370,8 @@ export function WorkoutPlayerPage() {
       });
       router.replace(`/workouts/summary/${session.id}?bonus=${suggestedBonusMl}&water=${snapshot.waterConsumedDuringSessionMl}`);
     } else {
-      kvStore.remove(KV_KEYS.ACTIVE_WORKOUT_CHECKPOINT);
-      void clearWorkoutBackgroundNotifications();
-      endWorkoutLiveStatus();
+      finishingRef.current = true;
+      useHydroTempoStore.getState().discardActiveWorkout();
       router.replace('/(tabs)/workouts');
     }
   };

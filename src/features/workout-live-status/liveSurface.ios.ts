@@ -1,6 +1,6 @@
 import type { LiveActivity, LiveActivityFactory } from 'expo-widgets';
 import { i18n } from '@/shared/i18n';
-import type { WorkoutStatusContent, WorkoutStatusPhase } from './content';
+import type { LiveSurfaceExtras, WorkoutStatusContent, WorkoutStatusPhase } from './content';
 import type { WorkoutActivityProps } from './WorkoutActivity';
 
 let factory: LiveActivityFactory<WorkoutActivityProps> | null | undefined;
@@ -42,6 +42,7 @@ function toProps(content: WorkoutStatusContent): WorkoutActivityProps {
     stepStartedAtMs: content.stepStartedAtMs,
     stepEndsAtMs: content.stepEndsAtMs,
     stepRemainingLabel: content.stepRemainingLabel,
+    progress: content.progress,
     pausedLabel: i18n.t('notifications.workout.paused'),
   };
 }
@@ -51,8 +52,12 @@ function staleDateFor(content: WorkoutStatusContent): Date | undefined {
   return content.stepEndsAtMs != null ? new Date(content.stepEndsAtMs + 5_000) : undefined;
 }
 
-/** iOS: a Live Activity on the lock screen and in the Dynamic Island (iOS 16.2+). */
-export async function showLiveSurface(content: WorkoutStatusContent): Promise<void> {
+/**
+ * iOS: a Live Activity on the lock screen and in the Dynamic Island (iOS 16.2+). Its countdown and
+ * progress bar are native SwiftUI timers, so they keep moving while the app is suspended; the upcoming
+ * steps are not needed (the app updates the activity when it runs again).
+ */
+export async function showLiveSurface(content: WorkoutStatusContent, _extras?: LiveSurfaceExtras): Promise<void> {
   const WorkoutActivity = getFactory();
   if (!WorkoutActivity) return;
   try {

@@ -1,8 +1,14 @@
+import { requireOptionalNativeModule } from 'expo';
+
 /**
  * Clock abstraction (`RNF-005`, `RNF-015`, `CC-007`).
- * Uses monotonic clock (`performance.now()`) for elapsed timer deltas
- * so wall-clock jumps never corrupt an active workout countdown, while
- * exposing wall-clock timestamps for persistence and calendar logic.
+ * Uses a monotonic clock for elapsed timer deltas so wall-clock jumps never corrupt an active workout
+ * countdown, while exposing wall-clock timestamps for persistence and calendar logic.
+ *
+ * The monotonic source is the native `LiveTimer` module (`modules/live-timer`): Android's
+ * `SystemClock.elapsedRealtime()` and iOS's `CLOCK_MONOTONIC`, both of which keep counting while the
+ * device sleeps. `performance.now()` stops during deep sleep (screen locked), which froze a running
+ * workout for as long as the phone slept; it is only the fallback for Expo Go, web and Jest.
  */
 export interface ClockPort {
   /** Monotonic milliseconds since runtime start (immune to manual clock changes). */
@@ -15,11 +21,23 @@ export interface ClockPort {
   timezoneOffsetMinutes(): number;
 }
 
+interface LiveTimerClock {
+  elapsedRealtimeMs(): number;
+}
+
+const nativeClock = (() => {
+  try {
+    return requireOptionalNativeModule<LiveTimerClock>('LiveTimer');
+  } catch {
+    return null;
+  }
+})();
+
+const fallbackMonotonicNow = (): number =>
+  typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+
 export const systemClock: ClockPort = {
-  monotonicNow: () =>
-    typeof performance !== 'undefined' && typeof performance.now === 'function'
-      ? performance.now()
-      : Date.now(),
+  monotonicNow: nativeClock ? () => nativeClock.elapsedRealtimeMs() : fallbackMonotonicNow,
   wallNow: () => Date.now(),
   dateNow: () => new Date(),
   timezoneOffsetMinutes: () => -new Date().getTimezoneOffset(),

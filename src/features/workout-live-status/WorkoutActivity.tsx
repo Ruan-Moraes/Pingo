@@ -1,13 +1,15 @@
-import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   activityBackgroundTint,
   bold,
   font,
   foregroundStyle,
   frame,
+  labelsHidden,
   lineLimit,
   monospacedDigit,
   padding,
+  tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 import type { ComponentProps } from 'react';
@@ -26,6 +28,8 @@ export interface WorkoutActivityProps {
   stepStartedAtMs: number | null;
   stepEndsAtMs: number | null;
   stepRemainingLabel: string;
+  /** Step progress (0..1) to show while paused; while running the bar fills from start/end on its own. */
+  progress: number;
   pausedLabel: string;
 }
 
@@ -54,29 +58,47 @@ const WorkoutActivity = (props: WorkoutActivityProps, environment: LiveActivityE
       </Text>
     );
 
+  // Step progress bar: a native timer-driven ProgressView while running, frozen while paused.
+  const bar = () =>
+    props.stepStartedAtMs != null && props.stepEndsAtMs != null && !props.paused ? (
+      <ProgressView
+        timerInterval={{ lower: new Date(props.stepStartedAtMs), upper: new Date(props.stepEndsAtMs) }}
+        countsDown={false}
+        modifiers={[labelsHidden(), tint(props.colorHex)]}
+      />
+    ) : (
+      <ProgressView
+        value={Math.max(0, Math.min(1, props.progress ?? 0))}
+        modifiers={[labelsHidden(), tint(props.colorHex)]}
+      />
+    );
+
   const phaseLine = props.setLabel ? `${props.phaseLabel} · ${props.setLabel}` : props.phaseLabel;
   const subLine = props.paused ? props.pausedLabel : props.nextLabel;
 
   return {
     banner: (
-      <HStack spacing={14} modifiers={[padding({ all: 16 })]}>
-        <Image systemName={symbol} modifiers={[font({ size: 28 }), foregroundStyle(props.colorHex)]} />
-        <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle({ type: 'hierarchical', style: 'secondary' }), lineLimit(1)]}>
-            {props.workoutName}
-          </Text>
-          <Text modifiers={[font({ textStyle: 'headline' }), bold(), foregroundStyle(props.colorHex), lineLimit(1)]}>
-            {phaseLine}
-          </Text>
-          {subLine ? (
-            <Text modifiers={[font({ textStyle: 'footnote' }), foregroundStyle({ type: 'hierarchical', style: 'secondary' }), lineLimit(1)]}>
-              {subLine}
+      <VStack spacing={10} modifiers={[padding({ all: 16 })]}>
+        <HStack spacing={14}>
+          <Image systemName={symbol} modifiers={[font({ size: 28 }), foregroundStyle(props.colorHex)]} />
+          <VStack alignment="leading" spacing={2}>
+            <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle({ type: 'hierarchical', style: 'secondary' }), lineLimit(1)]}>
+              {props.workoutName}
             </Text>
-          ) : null}
-        </VStack>
-        <Spacer />
-        {timer(34)}
-      </HStack>
+            <Text modifiers={[font({ textStyle: 'headline' }), bold(), foregroundStyle(props.colorHex), lineLimit(1)]}>
+              {phaseLine}
+            </Text>
+            {subLine ? (
+              <Text modifiers={[font({ textStyle: 'footnote' }), foregroundStyle({ type: 'hierarchical', style: 'secondary' }), lineLimit(1)]}>
+                {subLine}
+              </Text>
+            ) : null}
+          </VStack>
+          <Spacer />
+          {timer(34)}
+        </HStack>
+        {bar()}
+      </VStack>
     ),
     compactLeading: <Image systemName={symbol} modifiers={[foregroundStyle(props.colorHex)]} />,
     compactTrailing: (
@@ -91,12 +113,15 @@ const WorkoutActivity = (props: WorkoutActivityProps, environment: LiveActivityE
     ),
     expandedTrailing: <VStack modifiers={[padding({ trailing: 4 })]}>{timer(22)}</VStack>,
     expandedBottom: (
-      <HStack modifiers={[padding({ horizontal: 4 })]}>
-        <Text modifiers={[font({ textStyle: 'footnote' }), foregroundStyle({ type: 'hierarchical', style: dim ? 'tertiary' : 'secondary' }), lineLimit(1)]}>
-          {props.setLabel ? `${props.setLabel}${subLine ? ` · ${subLine}` : ''}` : subLine ?? props.workoutName}
-        </Text>
-        <Spacer />
-      </HStack>
+      <VStack spacing={6} modifiers={[padding({ horizontal: 4 })]}>
+        {bar()}
+        <HStack>
+          <Text modifiers={[font({ textStyle: 'footnote' }), foregroundStyle({ type: 'hierarchical', style: dim ? 'tertiary' : 'secondary' }), lineLimit(1)]}>
+            {props.setLabel ? `${props.setLabel}${subLine ? ` · ${subLine}` : ''}` : subLine ?? props.workoutName}
+          </Text>
+          <Spacer />
+        </HStack>
+      </VStack>
     ),
     bannerSmall: (
       <HStack spacing={8} modifiers={[padding({ all: 8 }), activityBackgroundTint(null)]}>

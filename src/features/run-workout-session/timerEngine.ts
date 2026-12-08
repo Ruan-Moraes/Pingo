@@ -124,7 +124,7 @@ export class WorkoutTimerEngine {
   restoreFromCheckpoint(
     checkpoint: ActiveWorkoutCheckpoint,
     resumeRunning = false,
-  ): void {
+  ): EngineTransitionEvent[] {
     this.sessionId = checkpoint.sessionId;
     this.plan = {
       ...checkpoint.plan,
@@ -143,37 +143,25 @@ export class WorkoutTimerEngine {
 
     const nowMono = this.clock.monotonicNow();
     const nowWall = this.clock.wallNow();
+    this.lastTickWallMs = nowWall;
 
-    // Reconcile elapsed wall time if the workout was running when backgrounded/killed (`CC-001`)
+    // Reconcile elapsed wall time if the workout was running when backgrounded/killed (`CC-001`).
+    // The gap is replayed through `tick` so a manual-confirm block gate crossed while away stops the
+    // timeline there, exactly as it would have on screen.
     if (checkpoint.wasRunning && resumeRunning) {
       const wallDelta = nowWall - checkpoint.lastCheckpointWallMs;
       // Guard against negative manual clock jump (`CC-007`)
-      if (wallDelta > 0 && wallDelta < 12 * 3_600_000) {
-        const maxRemaining = this.plan.isStopwatch
-          ? wallDelta
-          : Math.max(0, this.plan.totalPlannedDurationMs - this.timelineElapsedMs);
-        const applied = Math.min(wallDelta, maxRemaining);
-        this.timelineElapsedMs += applied;
-        this.effectiveActiveMs += applied;
-      }
-      this.lastTickMonoMs = nowMono;
-      this.lastTickWallMs = nowWall;
-      if (
-        !this.plan.isStopwatch &&
-        this.timelineElapsedMs >= this.plan.totalPlannedDurationMs
-      ) {
-        this.currentStepIndex = this.plan.steps.length - 1;
-        this.state = 'COMPLETED';
-      } else {
-        this.currentStepIndex = this.findStepIndexForOffset(this.timelineElapsedMs);
-        this.state = 'RUNNING';
-      }
-    } else {
-      this.state = 'PAUSED';
-      this.pauseStartedMonoMs = nowMono;
-      this.lastTickMonoMs = nowMono;
-      this.lastTickWallMs = nowWall;
+      const applied = wallDelta > 0 && wallDelta < 12 * 3_600_000 ? wallDelta : 0;
+      this.state = 'RUNNING';
+      this.currentStepIndex = this.findStepIndexForOffset(this.timelineElapsedMs);
+      this.lastTickMonoMs = nowMono - applied;
+      return this.tick([]);
     }
+
+    this.state = 'PAUSED';
+    this.pauseStartedMonoMs = nowMono;
+    this.lastTickMonoMs = nowMono;
+    return [];
   }
 
   /**
@@ -194,25 +182,24 @@ export class WorkoutTimerEngine {
     const prevElapsed = this.timelineElapsedMs;
     const targetElapsed = prevElapsed + rawMonoDelta;
 
-    const currentStep = this.plan.steps[this.currentStepIndex]!;
-
-    // Check if manual block confirmation gate stops progression at the end of current block (`RF-TRN-011`)
-    if (
-      !this.plan.isStopwatch &&
-      currentStep.isLastStepOfBlock &&
-      currentStep.effectiveConfig.blockEndBehavior === 'MANUAL_CONFIRM' &&
-      this.currentStepIndex < this.plan.steps.length - 1 &&
-      targetElapsed >= currentStep.endOffsetMs
-    ) {
-      const consumedUntilGate = Math.max(0, currentStep.endOffsetMs - prevElapsed);
-      this.timelineElapsedMs = currentStep.endOffsetMs;
+    // Manual block confirmation gate (`RF-TRN-011`). After a long gap (app suspended, phone asleep) the
+    // timeline may have crossed several steps at once, so every gate up to the target is checked, not
+    // only the current step's.
+    const gateIndex = this.plan.isStopwatch ? -1 : this.findGateIndexBefore(targetElapsed);
+    if (gateIndex >= 0) {
+      const gate = this.plan.steps[gateIndex]!;
+      const consumedUntilGate = Math.max(0, gate.endOffsetMs - prevElapsed);
+      if (gateIndex !== this.currentStepIndex) this.stepInstanceCounter += 1;
+      this.currentStepIndex = gateIndex;
+      this.timelineElapsedMs = gate.endOffsetMs;
       this.effectiveActiveMs += consumedUntilGate;
       this.state = 'WAITING_BLOCK_CONFIRM';
-      this.pauseStartedMonoMs = nowMono;
+      // Time spent waiting at the gate while away counts as paused time.
+      this.pauseStartedMonoMs = nowMono - Math.max(0, rawMonoDelta - consumedUntilGate);
       events.push({
         type: 'BLOCK_WAITING_CONFIRM',
-        completedBlockIndex: currentStep.blockIndex,
-        nextStep: this.plan.steps[this.currentStepIndex + 1]!,
+        completedBlockIndex: gate.blockIndex,
+        nextStep: this.plan.steps[gateIndex + 1]!,
       });
       return events;
     }
@@ -241,6 +228,8 @@ export class WorkoutTimerEngine {
       events.push({ type: 'STEP_ENTERED', step: enteredStep, nextStep });
       return events;
     }
+
+    const currentStep = this.plan.steps[this.currentStepIndex]!;
 
     // Intra-step warnings & countdown ticks (only for bounded countdown steps)
     if (!this.plan.isStopwatch || currentStep.phase === 'PREP') {
@@ -528,6 +517,24 @@ export class WorkoutTimerEngine {
     this.plan = null;
     this.state = 'IDLE';
     this.firedCues.clear();
+  }
+
+  /** First manual-confirm block end between the current step and `targetElapsedMs`, or -1. */
+  private findGateIndexBefore(targetElapsedMs: number): number {
+    if (!this.plan) return -1;
+    const last = this.plan.steps.length - 1;
+    for (let i = this.currentStepIndex; i < last; i++) {
+      const s = this.plan.steps[i]!;
+      if (s.startOffsetMs >= targetElapsedMs) break;
+      if (
+        s.isLastStepOfBlock &&
+        s.effectiveConfig.blockEndBehavior === 'MANUAL_CONFIRM' &&
+        targetElapsedMs >= s.endOffsetMs
+      ) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   private findStepIndexForOffset(offsetMs: number): number {

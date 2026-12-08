@@ -28,6 +28,10 @@ export interface WorkoutStatusContent {
   stepEndsAtMs: number | null;
   /** Time left in the step, for the frozen label shown while paused. */
   stepRemainingLabel: string;
+  /** Step progress (0..1) when the content was built; the surfaces animate it from start/end while running. */
+  progress: number;
+  /** Wall-clock start of an open-ended stopwatch step that is running (counts up), else null. */
+  countUpFromMs: number | null;
   colorHex: string;
   /** Which module owns the surface (the Focus module reuses it); taps route there. Default: workout. */
   kind?: 'workout' | 'focus';
@@ -63,7 +67,9 @@ export function buildWorkoutStatusContent(
   const t = i18n.t.bind(i18n);
   const step = snap.currentStep;
   const done = snap.state === 'COMPLETED';
-  const paused = snap.state === 'PAUSED';
+  const waiting = snap.state === 'WAITING_BLOCK_CONFIRM';
+  // Waiting for the next block to be confirmed is frozen like a pause: nothing counts until the user acts.
+  const paused = snap.state === 'PAUSED' || waiting;
   const phase: WorkoutStatusPhase = done ? 'DONE' : step.phase;
   const phaseLabel = t(`workouts.player.phases.${phase}`);
 
@@ -80,6 +86,7 @@ export function buildWorkoutStatusContent(
   const running = !done && !paused && !openEnded;
   const stepEndsAtMs = running ? now + snap.stepRemainingMs : null;
   const stepStartedAtMs = running ? now - snap.stepElapsedMs : null;
+  const countUpFromMs = openEnded && !done && !paused ? now - snap.stepElapsedMs : null;
   const stepRemainingLabel = formatDurationClock(snap.stepRemainingMs, true);
 
   const title = setLabel ? `${phaseLabel} · ${setLabel}` : phaseLabel;
@@ -87,6 +94,8 @@ export function buildWorkoutStatusContent(
   let body: string;
   if (done) {
     body = snap.plan.workoutName;
+  } else if (waiting) {
+    body = t('workouts.player.waitingBlockConfirm');
   } else if (paused) {
     body = t('notifications.workout.pausedBody', { time: stepRemainingLabel });
   } else {
@@ -114,6 +123,70 @@ export function buildWorkoutStatusContent(
     stepStartedAtMs,
     stepEndsAtMs,
     stepRemainingLabel,
+    progress: done ? 1 : waiting ? 1 : snap.stepProgress,
+    countUpFromMs,
     colorHex: phaseColorHex(snap),
   };
+}
+
+function isBlockGate(steps: CompiledTimelineStep[], index: number): boolean {
+  const step = steps[index]!;
+  return (
+    step.isLastStepOfBlock &&
+    step.effectiveConfig.blockEndBehavior === 'MANUAL_CONFIRM' &&
+    index < steps.length - 1
+  );
+}
+
+/**
+ * The steps after the current one, each with its own wall-clock start and end, so a surface that runs
+ * without JS (the Android foreground service) can switch steps on time. Stops at the first block that
+ * waits for a manual confirmation, since nothing advances past it on its own.
+ */
+export function buildUpcomingWorkoutStatus(
+  snap: TimerSnapshot,
+  options: { now?: number; locale?: string; limit?: number } = {},
+): { upcoming: WorkoutStatusContent[]; endsWith: 'completion' | 'blockGate' | 'more' } {
+  if (snap.state !== 'RUNNING') return { upcoming: [], endsWith: 'more' };
+  const now = options.now ?? Date.now();
+  const limit = options.limit ?? 80;
+  const steps = snap.plan.steps;
+  const upcoming: WorkoutStatusContent[] = [];
+  let gate = isBlockGate(steps, snap.currentStepIndex);
+  let i = snap.currentStepIndex + 1;
+  for (; !gate && i < steps.length && upcoming.length < limit; i++) {
+    const step = steps[i]!;
+    const durationMs = step.endOffsetMs - step.startOffsetMs;
+    const startsAt = now + (step.startOffsetMs - snap.totalTimelineElapsedMs);
+    upcoming.push(
+      buildWorkoutStatusContent(
+        {
+          ...snap,
+          currentStep: step,
+          nextStep: steps[i + 1] ?? null,
+          currentStepIndex: i,
+          stepElapsedMs: 0,
+          stepRemainingMs: snap.plan.isStopwatch && step.phase === 'WORK' ? 0 : durationMs,
+          stepTotalDurationMs: durationMs,
+          stepProgress: 0,
+          totalRemainingMs: Math.max(0, snap.plan.totalPlannedDurationMs - step.startOffsetMs),
+        },
+        { now: startsAt, locale: options.locale },
+      ),
+    );
+    gate = isBlockGate(steps, i);
+  }
+  if (gate) return { upcoming, endsWith: 'blockGate' };
+  // An open-ended stopwatch step never ends on its own.
+  if (snap.plan.isStopwatch) return { upcoming, endsWith: 'more' };
+  return { upcoming, endsWith: i >= steps.length ? 'completion' : 'more' };
+}
+
+/** What a surface needs beyond the current step to keep going on its own while the app is away. */
+export interface LiveSurfaceExtras {
+  /** Steps after the current one, in order (Android foreground service only). */
+  upcoming?: WorkoutStatusContent[];
+  /** Shown once the last segment ends (workout done, block waiting for confirmation, phase over). */
+  finishedTitle?: string;
+  finishedText?: string;
 }

@@ -191,6 +191,8 @@ interface HydroTempoStoreState {
   prepareResumeCheckpointExecution: () => boolean;
   savePartialOrphanedCheckpoint: () => WorkoutSessionRecord | null;
   discardOrphanedCheckpoint: () => void;
+  /** Ends the running workout without saving a session (two-tap discard in the player). */
+  discardActiveWorkout: () => void;
   finalizeWorkoutSession: (params: {
     sessionId: string;
     plan: CompiledWorkoutPlan;
@@ -677,6 +679,15 @@ export const useHydroTempoStore = create<HydroTempoStoreState>((set, get) => ({
     kvStore.remove(KV_KEYS.ACTIVE_WORKOUT_CHECKPOINT);
     endWorkoutLiveStatus();
     set({ orphanedCheckpoint: null });
+  },
+
+  discardActiveWorkout: () => {
+    kvStore.remove(KV_KEYS.ACTIVE_WORKOUT_CHECKPOINT);
+    void clearWorkoutBackgroundNotifications();
+    endWorkoutLiveStatus();
+    // Without this the app kept treating the discarded workout as running (Focus refused to start).
+    set({ activePlan: null, resumingCheckpoint: null, orphanedCheckpoint: null });
+    void get().reconcileNotificationsNow();
   },
 
   finalizeWorkoutSession: (params) => {

@@ -43,6 +43,8 @@ export function buildFocusStatusContent(
     stepStartedAtMs: ends && !paused ? ends - snap.durationMs : null,
     stepEndsAtMs: ends && !paused ? ends : null,
     stepRemainingLabel: clock(snap.remainingMs),
+    progress: Math.max(0, Math.min(1, snap.progress)),
+    countUpFromMs: null,
     colorHex: isFocus ? FOCUS_HEX : BREAK_HEX,
     kind: 'focus',
     symbol: isFocus ? 'brain.head.profile' : 'cup.and.saucer.fill',
@@ -61,7 +63,19 @@ export function updateFocusLiveStatus(snap: FocusSnapshot, next: { phase: FocusP
   const key = `${snap.state}|${snap.phase}|${snap.endsAtWallMs ?? Math.round(snap.remainingMs / 1000)}|${snap.taskId ?? ''}`;
   if (key === lastKey) return;
   lastKey = key;
-  void showLiveSurface(buildFocusStatusContent(snap, next));
+  const t = i18n.t.bind(i18n);
+  // Once the phase ends with the app away, the notification says so instead of sitting at 0:00.
+  const focusEnded = snap.phase === 'FOCUS';
+  void showLiveSurface(buildFocusStatusContent(snap, next), {
+    finishedTitle: t(focusEnded ? 'ui.focus.alerts.focusDoneTitle' : 'ui.focus.alerts.breakDoneTitle'),
+    finishedText: t(
+      focusEnded
+        ? next.phase === 'LONG_BREAK'
+          ? 'ui.focus.alerts.focusDoneLongBody'
+          : 'ui.focus.alerts.focusDoneBody'
+        : 'ui.focus.alerts.breakDoneBody',
+    ),
+  });
 }
 
 export function endFocusLiveStatus(): void {

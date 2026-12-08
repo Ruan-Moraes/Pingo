@@ -7,10 +7,16 @@ import {
   WORKOUT_ID_PREFIX,
   WORKOUT_ONGOING_ID,
 } from '@/shared/notifications';
-import { buildWorkoutStatusContent } from './content';
+import { buildUpcomingWorkoutStatus, buildWorkoutStatusContent, type LiveSurfaceExtras } from './content';
 import { endLiveSurface, endOrphanedLiveSurfaces, showLiveSurface } from './liveSurface';
 
-export { buildWorkoutStatusContent, phaseColorHex, type WorkoutStatusContent } from './content';
+export {
+  buildUpcomingWorkoutStatus,
+  buildWorkoutStatusContent,
+  phaseColorHex,
+  type LiveSurfaceExtras,
+  type WorkoutStatusContent,
+} from './content';
 
 let lastShownKey: string | null = null;
 
@@ -19,15 +25,29 @@ function contentKey(snap: TimerSnapshot): string {
   return `${snap.state}|${snap.currentStepIndex}|${Math.round(snap.stepRemainingMs / 1000)}`;
 }
 
+function extrasFor(snap: TimerSnapshot, now: number): LiveSurfaceExtras {
+  const t = i18n.t.bind(i18n);
+  const { upcoming, endsWith } = buildUpcomingWorkoutStatus(snap, { now });
+  if (endsWith === 'completion') {
+    return { upcoming, finishedTitle: t('workouts.player.phases.DONE'), finishedText: t('workouts.player.voiceCues.completed') };
+  }
+  if (endsWith === 'blockGate') {
+    return { upcoming, finishedTitle: t('workouts.player.startNextBlock'), finishedText: t('workouts.player.waitingBlockConfirm') };
+  }
+  return { upcoming };
+}
+
 /**
- * Starts or refreshes the "workout in progress" surface (`RF-TRN-017`): a sticky notification on
- * Android, a Live Activity on iOS. Call it on start, on every step change and on pause/resume.
+ * Starts or refreshes the "workout in progress" surface (`RF-TRN-017`): a foreground-service
+ * notification with countdown and progress bar on Android, a Live Activity on iOS. Call it on start, on
+ * every step change and on pause/resume; between calls the surfaces count down on their own.
  */
 export function updateWorkoutLiveStatus(snap: TimerSnapshot): void {
   const key = contentKey(snap);
   if (key === lastShownKey) return;
   lastShownKey = key;
-  void showLiveSurface(buildWorkoutStatusContent(snap));
+  const now = Date.now();
+  void showLiveSurface(buildWorkoutStatusContent(snap, { now }), extrasFor(snap, now));
 }
 
 export function endWorkoutLiveStatus(): void {
