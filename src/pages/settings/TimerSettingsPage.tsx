@@ -1,9 +1,10 @@
 import * as Linking from 'expo-linking';
+import * as Notifications from 'expo-notifications';
 import { useFocusEffect } from 'expo-router';
 import { Mic, Play, Smartphone, Sun, Volume2 } from '@/shared/ui/icons';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { usePingoStore } from '@/app/store/usePingoStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { BlockEndBehavior, MusicCoexistenceMode, SoundPackId } from '@/entities/app-settings';
@@ -27,6 +28,11 @@ export function TimerSettingsPage() {
   const f = useFormat();
   const { settings, saveSettings } = usePingoStore(useShallow((s) => ({ settings: s.settings, saveSettings: s.saveSettings })));
   const [perm, setPerm] = useState<'granted' | 'denied' | 'undetermined'>('granted');
+  const [exactAlarm, setExactAlarm] = useState<Awaited<ReturnType<typeof Notifications.getExactAlarmPermissionsAsync>> | null>(null);
+  const [exactAlarmBusy, setExactAlarmBusy] = useState(false);
+  const [exactAlarmError, setExactAlarmError] = useState(false);
+  const exactAlarmRequest = useRef(false);
+  const supportsExactAlarmAccess = Platform.OS === 'android' && Number(Platform.Version) >= 31;
   const [voiceList, setVoiceList] = useState<OfflineVoiceInfo[] | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const voices = voiceList?.length ?? null;
@@ -37,6 +43,46 @@ export function TimerSettingsPage() {
       void audioEngine.getOfflineVoices(settings.ttsLanguageOverride ?? f.locale).then(setVoiceList);
     }, [f.locale, settings.ttsLanguageOverride]),
   );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!supportsExactAlarmAccess) return;
+      let active = true;
+      const refresh = () => {
+        if (exactAlarmRequest.current) return;
+        void Notifications.getExactAlarmPermissionsAsync()
+          .then((result) => {
+            if (active && !exactAlarmRequest.current) setExactAlarm(result);
+          })
+          .catch(() => {
+            if (active && !exactAlarmRequest.current) setExactAlarm(null);
+          });
+      };
+      refresh();
+      const listener = AppState.addEventListener('change', (state) => {
+        if (state === 'active') refresh();
+      });
+      return () => {
+        active = false;
+        listener.remove();
+      };
+    }, [supportsExactAlarmAccess]),
+  );
+
+  const requestExactAlarmAccess = async () => {
+    if (exactAlarmRequest.current) return;
+    exactAlarmRequest.current = true;
+    setExactAlarmBusy(true);
+    setExactAlarmError(false);
+    try {
+      setExactAlarm(await Notifications.requestExactAlarmPermissionsAsync());
+    } catch {
+      setExactAlarmError(true);
+    } finally {
+      exactAlarmRequest.current = false;
+      setExactAlarmBusy(false);
+    }
+  };
 
   const prep = settings.defaultPrepMs / 1000;
   const rest = settings.defaultRestMs / 1000;
@@ -398,6 +444,31 @@ export function TimerSettingsPage() {
               voices == null ? '…' : voices > 0 ? t('ui.settings.available', { count: voices }) : t('ui.settings.noneAvailable'),
             )}
           />
+          {supportsExactAlarmAccess && exactAlarm ? (
+            <Block title={t('ui.settings.preciseReminders')} sub={t('ui.settings.preciseRemindersHelp')}>
+              <Pill
+                label={t(exactAlarm.granted ? 'ui.settings.preciseRemindersEnabled' : 'ui.settings.preciseRemindersApproximate')}
+                bg={exactAlarm.granted ? c.workoutSoft : c.sunken}
+                fg={exactAlarm.granted ? c.success : c.text2}
+              />
+              {!exactAlarm.granted && exactAlarm.canAskAgain ? (
+                <View style={{ marginTop: 8 }}>
+                  <Button
+                    label={t('ui.settings.preciseRemindersOpen')}
+                    kind="tonal"
+                    block
+                    disabled={exactAlarmBusy}
+                    onPress={() => void requestExactAlarmAccess()}
+                  />
+                </View>
+              ) : null}
+              {exactAlarmError ? (
+                <Txt variant="footnote" tone="secondary" oneLine={false} style={{ marginTop: 8 }}>
+                  {t('ui.settings.preciseRemindersError')}
+                </Txt>
+              ) : null}
+            </Block>
+          ) : null}
           {perm !== 'granted' ? (
             <GroupBlock>
               <Txt variant="footnote" tone="secondary" oneLine={false} style={{ marginBottom: 10 }}>

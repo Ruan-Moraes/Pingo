@@ -45,9 +45,9 @@ Conforme exigido nas seções 3, 10 e 12, este documento avalia rigorosamente a 
 ### 3.1. Restrições Críticas de Plataforma
 1. **Impossibilidade de "Recálculo Contínuo Invisível em Background":** o iOS (`BGAppRefreshTask`) e o Android (`WorkManager`) **não garantem** execução em horários previsíveis se o usuário não interagir com o app. Portanto, nunca se deve depender de código JS acordando às `00:01` toda noite para agendar os lembretes daquele dia!
 2. **Limite Rígido de 64 Notificações no iOS:** agendar mais de 64 notificações locais descarta agendamentos silenciosamente.
-3. **Política `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` no Android 12–16:**
-   - Para o **Temporizador de Treinos**, alarmes exatos são justificados pela categoria *Timer*.
-   - Para **Lembretes de Hidratação**, caso o usuário revogue a permissão de alarmes exatos ou ative Economia Extrema de Bateria no Android, o sistema operacional pode agrupar notificações em janelas de manutenção do *Doze Mode* (atraso típico de `1 a 10 minutos`, que é perfeitamente aceitável para lembrar de beber água, mas nunca para um Tabata!).
+3. **Alarmes exatos no Android:**
+   - A versão distribuída declara `SCHEDULE_EXACT_ALARM` e bloqueia `USE_EXACT_ALARM`, que é restrita na Play Store. O acesso opcional fica em Ajustes → Timer → Diagnóstico, sem solicitar automaticamente.
+   - Sem o acesso, o Expo agenda avisos aproximados. O sistema pode atrasá-los quando o aparelho estiver ocioso. Isso não é garantia de pontualidade para sinais de treino em segundo plano; a duração do timer continua sendo calculada por timestamps.
 
 ### 3.2. Viabilidade do Registro de Água Direto na Notificação (`RF-HID-011`)
 - **Viabilidade:** **Aprovada via `expo-notifications` (`setNotificationCategoryAsync`)**.
